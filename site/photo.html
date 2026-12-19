@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From a photo · Ayinke Fashion</title>
+<meta name="description" content="Upload a photo of a sewn garment, a drawing or a piece of fabric, and get the pattern drafted from it.">
+<meta name="theme-color" content="#f6f3ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
+<script src="/tee.js"></script>
+<style>
+.page { max-width: 1240px; margin: 0 auto; padding: clamp(26px, 4vw, 48px) var(--pad) 72px; }
+.intro h1 { font-size: clamp(32px, 4vw, 48px); margin-top: 12px; }
+.intro p { color: var(--soft); max-width: 66ch; margin-top: 10px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; margin-top: 28px; align-items: start; }
+@media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.card { padding: 22px; }
+.card h2 { font-size: 21px; margin-bottom: 4px; }
+.card .sub { color: var(--soft); font-size: 14px; margin-bottom: 16px; }
+
+.drop { position: relative; display: grid; place-items: center; text-align: center; gap: 10px; min-height: 300px; padding: 28px; border: 2px dashed var(--line-strong); border-radius: var(--r); background: var(--sunk); cursor: pointer; transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop svg { width: 54px; height: 54px; color: var(--accent); }
+.drop b { font: 600 18px var(--serif); }
+.drop small { color: var(--soft); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+.photo { position: relative; border-radius: var(--r); overflow: hidden; background: #111; user-select: none; touch-action: none; }
+.photo img { display: block; width: 100%; max-height: 520px; object-fit: contain; }
+.photo .sq { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 0 9999px rgba(0,0,0,.28); border-radius: 6px; pointer-events: none; }
+.photo .sq span { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); background: #fff; color: #222; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.swatchctl { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 14px; font-size: 14px; }
+.swatchctl canvas { width: 74px; height: 74px; border-radius: 10px; border: 1px solid var(--line); }
+.swatchctl label { display: grid; gap: 6px; color: var(--soft); }
+.privacy { font-size: 13px; color: var(--soft); margin-top: 14px; }
+
+.status { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--r); background: var(--sunk); font-size: 15px; }
+.status.err { background: color-mix(in oklab, var(--red) 12%, var(--paper)); color: var(--ink); }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--line-strong); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.seen { font: 500 19px/1.4 var(--serif); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font: 600 12px var(--sans); background: var(--sunk); border: 1px solid var(--line); }
+.badge.high { color: var(--ok); } .badge.medium { color: var(--brass); } .badge.low { color: var(--red); }
+.warnbox { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-sm); background: color-mix(in oklab, var(--brass) 14%, var(--paper)); font-size: 14px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-top: 18px; }
+.fields label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.fields select { font: 500 15px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 9px 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(0,0,0,.16); cursor: pointer; padding: 0; }
+.chip[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: center; margin-top: 16px; font-size: 15px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.preview { margin-top: 18px; background: #fff; border-radius: var(--r); border: 1px solid var(--line); padding: 14px; display: grid; place-items: center; }
+.preview svg { width: 100%; max-height: 300px; }
+.go { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 12px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; font-size: 15px; color: var(--soft); }
+.steps li::before { content: counter(s); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); font: 700 13px var(--sans); }
+.steps b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Ayinke Fashion home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M10.2 23.5 16 8.6l5.8 14.9M12.4 18.2h7.2" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 26.2c5.5-2.4 11.5-2.4 17 0" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
+    <span class="brand-name">Ayinke <em>Fashion</em></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="/studio/">Studio</a>
+    <a href="/sketch/" class="hide-sm">T-shirt</a>
+    <a href="/photo/" aria-current="page">Photo</a>
+  </nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <p class="eyebrow">From a photo</p>
+    <h1>Show us the dress. We'll draft the pattern.</h1>
+    <p>Upload a photo of a sewn garment, a drawing, or a piece of fabric. Claude reads the style, you check it, and the studio drafts every piece to your client's measurements, dressed in the fabric from your picture.</p>
+  </div>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="h-pic">
+      <h2 id="h-pic">1. Your picture</h2>
+      <p class="sub">A sewn garment, a sketch, or fabric. Front view, in good light, works best.</p>
+      <div id="empty">
+        <label class="drop" id="drop">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="4"/><circle cx="17" cy="20" r="3.5"/><path d="m6 34 10-9 8 7 6-5 12 10"/><path d="M38 4v10M33 9h10"/></svg>
+          <b>Drop a picture here</b>
+          <small>or click to choose · JPEG, PNG or WebP</small>
+          <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif">
+        </label>
+        <div class="btnrow">
+          <label class="btn" for="camera"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h3l1.5-2h5L14 6.5h3v9.5H3z"/><circle cx="10" cy="11" r="3"/></svg>Take a photo</label>
+          <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+        </div>
+      </div>
+      <div id="loaded" hidden>
+        <div class="photo" id="photo"><img id="img" alt="Your uploaded picture"><div class="sq" id="sq"><span>Fabric swatch</span></div></div>
+        <div class="swatchctl">
+          <canvas id="sw" width="148" height="148" aria-label="Fabric swatch cut from the picture"></canvas>
+          <label>Swatch size: tap or drag on the picture to move it over a flat, unshaded part of the fabric
+            <input type="range" id="swSize" min="8" max="60" value="22"></label>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="read">Read the style with Claude</button>
+          <button class="btn" type="button" id="fabricOnly">Use it as fabric only</button>
+          <button class="btn ghost" type="button" id="another">Choose another</button>
+        </div>
+        <p class="privacy">Reading the style sends the picture to Anthropic's Claude API from this computer's server. "Use it as fabric only" never leaves your browser.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-res" aria-live="polite">
+      <h2 id="h-res">2. Check what was found</h2>
+      <div id="idle">
+        <p class="sub">Once you upload a picture:</p>
+        <ol class="steps">
+          <li><span><b>Claude names the garment and its style</b>: neckline, sleeve, skirt shape and length, peplum, fit, and the fabric's colours.</span></li>
+          <li><span><b>You correct anything it got wrong.</b> Every choice is a menu, the same ones the studio uses.</span></li>
+          <li><span><b>The studio drafts the pattern</b> to your client's measurements, with the fabric cut from your picture.</span></li>
+        </ol>
+      </div>
+      <div id="busy" class="status" hidden><span class="spin"></span><span>Reading the picture… this takes a few seconds.</span></div>
+      <div id="err" class="status err" hidden></div>
+      <div id="result" hidden>
+        <p class="seen" id="seen"></p>
+        <p style="margin-top:8px"><span class="badge" id="conf"></span></p>
+        <div class="warnbox" id="unsup" hidden></div>
+        <div class="fields" id="fields"></div>
+        <div id="colourBox" style="margin-top:18px"><span style="font-size:13px;font-weight:600;color:var(--soft)">Fabric colour</span><div class="chips" id="chips"></div></div>
+        <label class="check"><input type="checkbox" id="usePhoto" checked> Dress the sketch in the fabric from my picture</label>
+        <div class="preview" id="preview" hidden></div>
+        <div class="go">
+          <button class="btn primary lg" type="button" id="draft">Draft the pattern →</button>
+          <span class="muted" id="goNote" style="font-size:14px"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  // The studio's own choices (cutline/app.js STYLE); test/photo.test.js keeps the two lists in step.
+  var STUDIO = {
+    dress: [['neckline', 'Neckline', [['round', 'Round'], ['scoop', 'Scoop'], ['v', 'V-neck'], ['boat', 'Boat']]],
+      ['sleeve', 'Sleeve', [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['threequarter', 'Three-quarter'], ['long', 'Long']]],
+      ['style', 'Skirt shape', [['straight', 'Straight'], ['pencil', 'Pencil'], ['aline', 'A-line']]],
+      ['fit', 'Fit', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]],
+      ['length', 'Skirt length', [['45', 'Mini (45 cm)'], ['60', 'Knee (60 cm)'], ['75', 'Midi (75 cm)'], ['100', 'Maxi (100 cm)']]]],
+    skirt: [['style', 'Shape', [['straight', 'Straight'], ['pencil', 'Pencil'], ['aline', 'A-line']]],
+      ['fit', 'Fit at the hip', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]],
+      ['length', 'Length', [['45', 'Mini (45 cm)'], ['60', 'Knee (60 cm)'], ['75', 'Midi (75 cm)'], ['95', 'Maxi (95 cm)']]]],
+    top: [['neckline', 'Neckline', [['round', 'Round'], ['scoop', 'Scoop'], ['v', 'V-neck'], ['boat', 'Boat']]],
+      ['sleeve', 'Sleeve', [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['threequarter', 'Three-quarter'], ['long', 'Long']]],
+      ['peplum', 'Peplum', [['full', 'Full circle'], ['half', 'Half circle'], ['none', 'None, waist length']]],
+      ['fit', 'Fit', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]]],
+    shirt: [['fit', 'Fit', [['slim', 'Slim'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]],
+      ['pleat', 'Back pleat', [['yes', 'Box pleat'], ['no', 'Plain back']]],
+      ['pocket', 'Chest pocket', [['yes', 'Yes'], ['no', 'No']]]],
+  };
+  var DEFAULTS = { // the studio's own starting style (cutline/app.js DEFAULT_STYLE), lengths on the menu
+    dress: { neckline: 'round', sleeve: 'short', style: 'straight', fit: 'regular', length: '60' },
+    skirt: { style: 'aline', fit: 'regular', length: '60' },
+    top: { neckline: 'round', sleeve: 'short', peplum: 'full', fit: 'regular' },
+    shirt: { fit: 'regular', pleat: 'yes', pocket: 'yes' },
+  };
+  var GARMENTS = [['dress', 'Dress'], ['skirt', 'Skirt'], ['top', 'Kaba-style top'], ['shirt', "Men's shirt"], ['tshirt', 'T-shirt']];
+  var LOOKS = [['solid', 'Plain'], ['stripe', 'Stripe'], ['print', 'Bold print'], ['ankara', 'Ankara (wax print)']];
+  var TEE = window.Tee;
+  var TEE_FIELDS = [['silhouette', 'Silhouette'], ['neckline', 'Neckline'], ['sleeve', 'Sleeve'], ['pocket', 'Pocket'], ['fabric', 'Fabric']];
+
+  var source = null;          // the loaded picture, as an Image
+  var sw = { x: 0.5, y: 0.5, size: 0.22 }; // swatch centre and size, as fractions of the picture
+  var design = null;          // { garment, style:{}, tee:{}, look, colour, colours:[] }
+
+  /* ---------- loading the picture ---------- */
+  function load(file) {
+    if (!file || !/^image\//.test(file.type)) { showErr('That file is not a picture. Use a JPEG, PNG or WebP image.'); return; }
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      source = im; $('img').src = url; $('empty').hidden = true; $('loaded').hidden = false;
+      sw = { x: 0.5, y: 0.5, size: +$('swSize').value / 100 };
+      requestAnimationFrame(drawSwatch);
+      reset();
+    };
+    im.onerror = function () { showErr('This picture could not be opened. Try saving it as a JPEG first.'); };
+    im.src = url;
+  }
+  ['file', 'camera'].forEach(function (id) { $(id).addEventListener('change', function (e) { load(e.target.files[0]); e.target.value = ''; }); });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); load(e.dataTransfer.files[0]); });
+  $('another').addEventListener('click', function () { source = null; $('empty').hidden = false; $('loaded').hidden = true; reset(); $('idle').hidden = false; });
+
+  // A downsized JPEG for sending (the long side at most 1568 px, which is all the model looks at).
+  function shrink(maxSide) {
+    var k = Math.min(1, maxSide / Math.max(source.naturalWidth, source.naturalHeight));
+    var c = document.createElement('canvas'); c.width = Math.round(source.naturalWidth * k); c.height = Math.round(source.naturalHeight * k);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(source, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+
+  /* ---------- the fabric swatch ---------- */
+  function imgBox() { // where the picture sits inside the <img> element (object-fit: contain)
+    var el = $('img'), W = el.clientWidth, H = el.clientHeight, r = Math.min(W / source.naturalWidth, H / source.naturalHeight);
+    var w = source.naturalWidth * r, h = source.naturalHeight * r;
+    return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
+  }
+  function drawSwatch() {
+    if (!source) return;
+    var b = imgBox(), side = Math.min(b.w, b.h) * sw.size;
+    var cx = Math.min(Math.max(sw.x * b.w, side / 2), b.w - side / 2), cy = Math.min(Math.max(sw.y * b.h, side / 2), b.h - side / 2);
+    sw.x = cx / b.w; sw.y = cy / b.h;
+    var sq = $('sq'); sq.style.left = (b.x + cx - side / 2) + 'px'; sq.style.top = (b.y + cy - side / 2) + 'px'; sq.style.width = side + 'px'; sq.style.height = side + 'px';
+    var c = $('sw'), g = c.getContext('2d'), S = Math.min(source.naturalWidth, source.naturalHeight) * sw.size;
+    g.drawImage(source, sw.x * source.naturalWidth - S / 2, sw.y * source.naturalHeight - S / 2, S, S, 0, 0, c.width, c.height);
+  }
+  function swatchURL() {
+    var c = document.createElement('canvas'), S = Math.min(source.naturalWidth, source.naturalHeight) * sw.size;
+    c.width = c.height = 256;
+    c.getContext('2d').drawImage(source, sw.x * source.naturalWidth - S / 2, sw.y * source.naturalHeight - S / 2, S, S, 0, 0, 256, 256);
+    return c.toDataURL('image/jpeg', 0.84);
+  }
+  // The main colours of the swatch: a small k-means over its pixels, most common first.
+  function swatchColours() {
+    var c = document.createElement('canvas'); c.width = c.height = 40; var g = c.getContext('2d');
+    g.drawImage($('sw'), 0, 0, 40, 40);
+    var d = g.getImageData(0, 0, 40, 40).data, px = [];
+    for (var i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+    var cs = [px[0], px[Math.floor(px.length / 2)], px[px.length - 1]].map(function (p) { return p.slice(); });
+    var lab;
+    for (var it = 0; it < 8; it++) {
+      var sum = cs.map(function () { return [0, 0, 0, 0]; });
+      lab = px.map(function (p) {
+        var best = 0, bd = Infinity;
+        cs.forEach(function (q, j) { var dd = (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]); if (dd < bd) { bd = dd; best = j; } });
+        sum[best][0] += p[0]; sum[best][1] += p[1]; sum[best][2] += p[2]; sum[best][3]++; return best;
+      });
+      cs = sum.map(function (s, j) { return s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3], s[3]] : cs[j]; });
+    }
+    return cs.filter(function (q) { return q[3]; }).sort(function (a, b) { return b[3] - a[3]; })
+      .map(function (q) { return '#' + q.slice(0, 3).map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join(''); });
+  }
+  function moveSwatch(e) {
+    if (!source) return;
+    var r = $('photo').getBoundingClientRect(), b = imgBox();
+    sw.x = (e.clientX - r.left - b.x) / b.w; sw.y = (e.clientY - r.top - b.y) / b.h; drawSwatch();
+  }
+  var dragging = false;
+  $('photo').addEventListener('pointerdown', function (e) { dragging = true; $('photo').setPointerCapture(e.pointerId); moveSwatch(e); });
+  $('photo').addEventListener('pointermove', function (e) { if (dragging) moveSwatch(e); });
+  $('photo').addEventListener('pointerup', function () { dragging = false; if (design) { design.swatchChanged = true; renderPreview(); } });
+  $('swSize').addEventListener('input', function (e) { sw.size = +e.target.value / 100; drawSwatch(); });
+  window.addEventListener('resize', drawSwatch);
+
+  /* ---------- reading the style ---------- */
+  function reset() { design = null; $('result').hidden = true; $('err').hidden = true; $('busy').hidden = true; $('idle').hidden = !!source; }
+  function showErr(msg) { $('busy').hidden = true; $('idle').hidden = true; $('err').hidden = false; $('err').textContent = msg; }
+
+  $('read').addEventListener('click', function () {
+    if (!source) return;
+    $('idle').hidden = true; $('err').hidden = true; $('result').hidden = true; $('busy').hidden = false;
+    $('read').disabled = true;
+    fetch('/api/analyse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: shrink(1568) }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('The server answered ' + r.status + '.')); return j; }); })
+      .then(function (j) { $('busy').hidden = true; fromReading(j); })
+      .catch(function (e) { showErr(e.message === 'Failed to fetch' ? 'The server could not be reached. Is "npm start" still running?' : e.message); })
+      .then(function () { $('read').disabled = false; });
+  });
+  $('fabricOnly').addEventListener('click', function () {
+    if (!source) return;
+    fromReading({ kind: 'fabric', garment: null, colours: swatchColours(), look: 'solid', description: 'Your fabric, cut from the picture. Choose the garment to make with it.', notSupported: '', confidence: null });
+  });
+
+  function fromReading(r) {
+    $('err').hidden = true; $('idle').hidden = true;
+    var colours = (r.colours && r.colours.length ? r.colours : swatchColours()).slice(0, 3);
+    var g = r.garment || 'dress';
+    design = { garment: g, style: {}, tee: Object.assign({}, TEE.DEFAULTS), look: r.look || 'solid', colours: colours, colour: colours[0] };
+    Object.keys(STUDIO).forEach(function (k) { design.style[k] = Object.assign({}, DEFAULTS[k]); });
+    if (r.studio) { Object.keys(r.studio.style).forEach(function (k) { design.style[r.studio.garment][k] = String(r.studio.style[k]); }); }
+    if (r.tee) Object.assign(design.tee, r.tee);
+    if (r.look === 'ankara') design.tee.fabric = 'ankara';
+    $('seen').textContent = r.description || 'Here is what was found.';
+    $('conf').hidden = !r.confidence;
+    if (r.confidence) { $('conf').className = 'badge ' + r.confidence; $('conf').textContent = { high: 'Confident reading', medium: 'Fairly sure: check the choices', low: 'Unsure: check every choice' }[r.confidence]; }
+    $('unsup').hidden = !r.notSupported;
+    $('unsup').textContent = r.notSupported ? 'The studio cannot draft everything in this picture. Left out: ' + r.notSupported + '. The pattern below is the closest it can make.' : '';
+    // A plain fabric photo looks best as the colour alone; prints and Ankara look best as the photo itself.
+    $('usePhoto').checked = r.kind === 'fabric' || ['print', 'ankara', 'stripe'].indexOf(r.look) >= 0;
+    $('result').hidden = false;
+    renderFields();
+  }
+
+  function select(key, label, opts, value) {
+    return '<label>' + esc(label) + '<select data-k="' + key + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
+  }
+  function renderFields() {
+    var g = design.garment, html = select('garment', 'Garment', GARMENTS, g);
+    if (g === 'tshirt') {
+      TEE_FIELDS.forEach(function (f) { html += select('tee.' + f[0], f[1], TEE.OPTIONS[f[0]].map(function (o) { return [o.id, o.label]; }), design.tee[f[0]]); });
+    } else {
+      STUDIO[g].forEach(function (f) {
+        var v = design.style[g][f[0]];
+        if (f[0] === 'length') { // snap a detected length to the nearest menu entry
+          v = f[2].reduce(function (best, o) { return Math.abs(+o[0] - +v) < Math.abs(+best - +v) ? o[0] : best; }, f[2][1][0]);
+          design.style[g].length = v;
+        }
+        html += select('style.' + f[0], f[1], f[2], v);
+      });
+      html += select('look', 'Fabric look (if not using the photo)', LOOKS, design.look);
+    }
+    $('fields').innerHTML = html;
+    $('chips').innerHTML = design.colours.map(function (c) { return '<button type="button" class="chip" data-c="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '" aria-pressed="' + (c === design.colour) + '"></button>'; }).join('');
+    $('goNote').textContent = g === 'tshirt' ? 'Opens the T-shirt designer.' : 'Opens the studio, keeping the measurements already there.';
+    renderPreview();
+  }
+  $('fields').addEventListener('change', function (e) {
+    var k = e.target.dataset.k; if (!k) return;
+    if (k === 'garment') design.garment = e.target.value;
+    else if (k === 'look') design.look = e.target.value;
+    else if (k.indexOf('tee.') === 0) design.tee[k.slice(4)] = e.target.value;
+    else design.style[design.garment][k.slice(6)] = e.target.value;
+    renderFields();
+  });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; design.colour = b.dataset.c; renderFields(); });
+  $('usePhoto').addEventListener('change', renderPreview);
+
+  function renderPreview() {
+    var p = $('preview');
+    if (!design || design.garment !== 'tshirt') { p.hidden = true; return; }
+    var o = Object.assign({}, design.tee, { color: design.colour, view: 'both' });
+    if ($('usePhoto').checked) o.swatch = swatchURL();
+    var s = TEE.sketch(o, { uid: 'pv' });
+    p.innerHTML = '<svg viewBox="' + [s.x, s.y, s.w, s.h].join(' ') + '" role="img" aria-label="Preview of the T-shirt">' + s.body + '</svg>';
+    p.hidden = false;
+  }
+
+  /* ---------- handing over ---------- */
+  $('draft').addEventListener('click', function () {
+    if (!design) return;
+    var usePhoto = $('usePhoto').checked;
+    try {
+      if (usePhoto) localStorage.setItem('ayinke.swatch', swatchURL()); else localStorage.removeItem('ayinke.swatch');
+    } catch (e) { /* storage full or blocked: the sketch falls back to the colour */ }
+    if (design.garment === 'tshirt') {
+      var tee = Object.assign({}, design.tee, { color: design.colour, view: 'both', swatch: usePhoto });
+      localStorage.setItem('ayinke.tee', JSON.stringify(tee));
+      location.href = '/sketch/';
+      return;
+    }
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem('cutline.state')) || {}; } catch (e) { st = {}; }
+    var g = design.garment, style = Object.assign({}, design.style[g]);
+    ['length', 'peplumDepth'].forEach(function (k) { if (style[k] != null) style[k] = +style[k]; });
+    st.garment = g; st.style = st.style || {}; st.style[g] = Object.assign({}, st.style[g] || {}, style);
+    st.colour = design.colour; st.print = usePhoto ? 'photo' : design.look; st.tab = 'design';
+    if (design.look === 'ankara' || (usePhoto && design.look === 'ankara')) st.fwidth = '115';
+    localStorage.setItem('cutline.state', JSON.stringify(st));
+    location.href = '/studio/';
+  });
+})();
+</script>
+</body>
+</html>

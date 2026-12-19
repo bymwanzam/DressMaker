@@ -1,4 +1,4 @@
-// The Cutline drafting engine (cutline/draft.js): every garment drafts, the numbers add up,
+// The Ayinke Fashion drafting engine (cutline/draft.js): every garment drafts, the numbers add up,
 // and matching seams match. Node's built-in runner: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');

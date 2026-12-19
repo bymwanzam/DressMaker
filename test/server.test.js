@@ -44,7 +44,8 @@ test('the server answers each page with the right status and content type', asyn
   assert.match(r.headers.get('content-type'), /text\/css/);
 
   r = await get('/sketch/');
-  assert.match(await r.text(), /tshirt-technical-sketch\.svg/);
+  assert.match(await r.text(), /<script src="\/tee\.js">/);
+  r = await get("/tee.js"); assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /javascript/);
   r = await get('/sketch/tshirt-technical-sketch.svg');
   assert.equal(r.headers.get('content-type'), 'image/svg+xml');
 

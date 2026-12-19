@@ -1,4 +1,4 @@
-/* Cutline design system: shared by the landing page, the studio and the sketch viewer.
+/* Ayinke Fashion design system: shared by the landing page, the studio and the sketch viewer.
    Ivory paper and deep ink, a terracotta accent, Fraunces for display and Inter for text.
    Theme: follows the system unless <html data-theme="light|dark"> is set (theme.js). */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
@@ -63,7 +63,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
 .brand-mark { width: 30px; height: 30px; flex: none; }
-.brand-name { font: 600 21px/1 var(--serif); letter-spacing: -0.02em; }
+.brand-name { font: 600 21px/1 var(--serif); letter-spacing: -0.02em; white-space: nowrap; }
+.nav a { white-space: nowrap; }
+@media (max-width: 400px) { .brand-name { font-size: 17px !important; } .brand { gap: 8px; } .nav a { padding: 8px 7px !important; } }
 .brand-name em { font-style: normal; color: var(--accent); }
 .nav { display: flex; align-items: center; gap: 4px; }
 .nav a {

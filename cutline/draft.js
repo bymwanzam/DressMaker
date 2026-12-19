@@ -1,4 +1,4 @@
-/* Cutline drafting engine.
+/* Ayinke Fashion drafting engine.
  * All lengths are centimetres. x grows to the right, y grows downward.
  * Blocks follow the published proportional methods of Winifred Aldrich
  * (Metric Pattern Cutting for Women's Wear / for Menswear), simplified where

@@ -1,4 +1,4 @@
-/* Cutline UI: measurement form, design sketch, pattern view and downloads. */
+/* Ayinke Fashion pattern studio UI: measurement form, design sketch, pattern view and downloads. */
 {
   const C = window.Cutline;
   const $ = (id) => document.getElementById(id);
@@ -192,6 +192,16 @@
     const light = /^#f/i.test(col);
     const ink = light ? '#1d1d1d' : '#ffffff';
     if (state.print === 'stripe') return '<pattern id="fab" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="' + col + '"/><rect width="1.1" height="3" fill="' + ink + '" opacity=".35"/></pattern>';
+    const photo = state.print === 'photo' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(localStorage.getItem('ayinke.swatch') || '') ? localStorage.getItem('ayinke.swatch') : null;
+    if (photo) return '<pattern id="fab" width="16" height="16" patternUnits="userSpaceOnUse"><image href="' + photo + '" width="16" height="16" preserveAspectRatio="xMidYMid slice"/></pattern>';
+    if (state.print === 'ankara') {
+      const warm = /^#(?:[c-f][0-9a-f])(?:[6-f][0-9a-f])(?:[0-6][0-9a-f])$/i.test(col);
+      const a1 = warm ? '#1f5a8c' : '#e3a72f', a2 = '#c2402e', k = light ? '#1b1a17' : '#fbf4e4';
+      return '<pattern id="fab" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="' + col + '"/>'
+        + '<circle cx="6" cy="6" r="3.7" fill="' + a1 + '" stroke="' + k + '" stroke-width=".3"/><circle cx="6" cy="6" r="2.3" fill="' + col + '" stroke="' + k + '" stroke-width=".25"/><circle cx="6" cy="6" r="1.1" fill="' + a2 + '"/>'
+        + '<g fill="' + a2 + '" stroke="' + k + '" stroke-width=".2"><path d="M0 0q2.6.4 3 3-2.6-.4-3-3Z"/><path d="M12 0q-2.6.4-3 3 2.6-.4 3-3Z"/><path d="M0 12q2.6-.4 3-3-2.6.4-3 3Z"/><path d="M12 12q-2.6-.4-3-3 2.6.4 3 3Z"/></g>'
+        + '<g fill="' + k + '"><circle cx="6" cy=".7" r=".4"/><circle cx="6" cy="11.3" r=".4"/><circle cx=".7" cy="6" r=".4"/><circle cx="11.3" cy="6" r=".4"/></g></pattern>';
+    }
     if (state.print === 'print') return '<pattern id="fab" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="' + col + '"/><circle cx="2.25" cy="2.25" r="1.8" fill="none" stroke="' + ink + '" stroke-width=".55" opacity=".8"/><circle cx="2.25" cy="2.25" r=".6" fill="' + ink + '" opacity=".8"/><circle cx="6.75" cy="6.75" r="1.8" fill="none" stroke="' + ink + '" stroke-width=".55" opacity=".8"/><path d="M5.4 1.2l2.7 2.7M8.1 1.2L5.4 3.9M0 7.9h2.6" stroke="' + ink + '" stroke-width=".45" opacity=".6"/><circle cx="6.75" cy="6.75" r=".6" fill="' + ink + '" opacity=".8"/></pattern>';
     return '<pattern id="fab" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="' + col + '"/></pattern>';
   }
@@ -290,7 +300,7 @@
   }
   function fileSVG(g) {
     const { lay, s } = patternSVG(g, true);
-    const title = esc(drawOpt().title) + ' · Cutline · full size, 1 unit = 1 cm';
+    const title = esc(drawOpt().title) + ' · Ayinke Fashion · full size, 1 unit = 1 cm';
     return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + s.w.toFixed(2) + 'cm" height="' + (s.h + 2).toFixed(2) + 'cm" viewBox="0 0 ' + s.w.toFixed(2) + ' ' + (s.h + 2).toFixed(2) + '"><rect width="100%" height="100%" fill="#ffffff"/><text x="2" y="' + (s.h + 1.2).toFixed(2) + '" font-size="0.6" font-family="Arial, sans-serif" fill="#111">' + title + '</text>' + s.body + '</svg>';
     void lay;
   }
@@ -416,7 +426,10 @@
     const est = C.fabricEstimate(g.pieces, drawOpt(), +state.fwidth);
     const metres = est.length / 100;
     $('fabric').textContent = state.units === 'in' ? (est.length / 91.44).toFixed(1) + ' yd' : metres.toFixed(1) + ' m';
-    $('fabricNote').textContent = 'Rough estimate for ' + state.fwidth + ' cm fabric folded in half, plain fabric with no nap. Add extra to match a print or stripe.' + (est.tooWide.length ? ' ' + est.tooWide.join(', ') + ' is wider than the folded fabric, so it needs open fabric or a seam.' : '');
+    const ankara = state.print === 'ankara', yards = est.length / 91.44;
+    $('fabricNote').textContent = (ankara
+      ? 'Rough estimate for ' + state.fwidth + ' cm Ankara folded in half: about ' + yards.toFixed(1) + ' yards, out of the 6 yards in a standard piece' + (yards > 6 ? ', so you need a second piece' : yards <= 3 ? ', so one piece makes two' : '') + '. Add about 0.25 m to centre the motifs on the front and match them at the seams. Wash it first: wax prints can shrink and bleed.'
+      : 'Rough estimate for ' + state.fwidth + ' cm fabric folded in half, plain fabric with no nap. Add extra to match a print or stripe.') + (est.tooWide.length ? ' ' + est.tooWide.join(', ') + ' is wider than the folded fabric, so it needs open fabric or a seam.' : '');
     $('method').innerHTML = g.method.concat(['Seam allowance ' + (+state.sa ? fmt(+state.sa) : 'not added') + ', hem ' + fmt(+state.hem) + ' (curved hems get 1 cm).', 'Ease added to the body: see the Finished garment table. Change Fit to adjust it.']).map((t) => '<li>' + esc(t) + '</li>').join('');
     renderSheet();
     setDlEnabled(true);
@@ -448,7 +461,11 @@
   $('uIn').onclick = () => { state.units = 'in'; renderMeas(); renderStyle(); update(); };
   $('preset').onchange = (e) => { if (e.target.value === '') return; const i = +e.target.value; if (isMen()) state.men = sizeOf(M_TABLE, i); else state.w = sizeOf(W_TABLE, i); state.sample = false; renderMeas(); update(); e.target.value = ''; };
   $('swatches').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; state.colour = b.dataset.c; renderFabric(); update(); });
-  ['print', 'fwidth', 'sa', 'hem'].forEach((id) => { $(id).onchange = (e) => { state[id] = e.target.value; update(); }; });
+  ['print', 'fwidth', 'sa', 'hem'].forEach((id) => { $(id).onchange = (e) => {
+    state[id] = e.target.value;
+    if (id === 'print' && state.print === 'ankara' && state.fwidth === '150') { state.fwidth = '115'; $('fwidth').value = '115'; } // Ankara comes about 115 cm (45 in) wide
+    update();
+  }; });
   $('client').addEventListener('input', (e) => { state.client = e.target.value; update(); });
   $('saveClient').onclick = () => {
     const name = state.client.trim(); if (!name) { $('client').focus(); $('dlMsg').textContent = 'Type the client\'s name first, then press Save.'; return; }

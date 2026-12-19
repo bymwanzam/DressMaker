@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pattern studio · Cutline</title>
+<title>Pattern studio · Ayinke Fashion</title>
 <meta name="description" content="Draft made-to-measure patterns from a client's measurements: dresses, skirts, kaba-style tops and men's shirts, with a flat sketch, seam checks and full-size PDF or SVG downloads.">
 <meta name="claude:search" content="A made-to-measure pattern drafting tool for tailors and fashion designers. Pick a dress, skirt, kaba-style top or men's shirt, enter a client's body measurements in centimetres or inches, choose the style, and see a flat design sketch plus the drafted pattern pieces with darts, notches, grainlines and seam allowance. Pieces download as full-size SVG or PDF, tiled for A4 or Letter home printing.">
 <meta name="theme-color" content="#f6f3ed" media="(prefers-color-scheme: light)">
@@ -141,14 +141,15 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/" aria-label="Cutline home">
-    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M21.6 10.6a8 8 0 1 0 0 10.8" fill="none" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round"/><path d="M19.2 13.3a4.3 4.3 0 1 0 0 5.4" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
-    <span class="brand-name">Cut<em>line</em></span>
+  <a class="brand" href="/" aria-label="Ayinke Fashion home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M10.2 23.5 16 8.6l5.8 14.9M12.4 18.2h7.2" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 26.2c5.5-2.4 11.5-2.4 17 0" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
+    <span class="brand-name">Ayinke <em>Fashion</em></span>
   </a>
   <nav class="nav" aria-label="Main">
     <a href="/" class="hide-sm">Home</a>
     <a href="/studio/" aria-current="page">Studio</a>
-    <a href="/sketch/">Sketch</a>
+    <a href="/sketch/" class="hide-sm">T-shirt</a>
+    <a href="/photo/">Photo</a>
   </nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"></button>
 </header>
@@ -191,7 +192,7 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
       <label>Fabric colour</label>
       <div class="swatches" id="swatches"></div>
       <div class="row" style="margin-top:14px">
-        <div><label for="print">Fabric look</label><select id="print"><option value="solid">Plain</option><option value="stripe">Stripe</option><option value="print">Bold print</option></select></div>
+        <div><label for="print">Fabric look</label><select id="print"><option value="solid">Plain</option><option value="stripe">Stripe</option><option value="print">Bold print</option><option value="ankara">Ankara (wax print)</option><option value="photo">Fabric from my photo</option></select></div>
         <div><label for="fwidth">Fabric width</label><select id="fwidth"><option value="112">112 cm (44 in)</option><option value="150">150 cm (60 in)</option><option value="115">115 cm (45 in)</option></select></div>
         <div><label for="sa">Seam allowance</label><select id="sa"><option value="0">None (net lines)</option><option value="1">1 cm</option><option value="1.5">1.5 cm</option><option value="0.635">¼ in</option><option value="1.27">½ in</option></select></div>
         <div><label for="hem">Hem allowance</label><select id="hem"><option value="2">2 cm</option><option value="3">3 cm</option><option value="4">4 cm</option><option value="2.54">1 in</option></select></div>
@@ -251,7 +252,7 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
   </section>
 </main>
 <footer class="site-footer">
-  <span class="brand-name">Cut<em style="font-style:normal;color:var(--accent)">line</em></span>
+  <span class="brand-name">Ayinke <em style="font-style:normal;color:var(--accent)">Fashion</em></span>
   <p>Drafting follows published proportional block methods (W. Aldrich, <i>Metric Pattern Cutting</i> for Women's Wear and for Menswear), adapted. Make a calico test fit before cutting good fabric. Saved clients stay in this browser only.</p>
 </footer>
 <script src="draft.js"></script>
