@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutline · Made-to-measure pattern studio</title>
+<meta name="description" content="Cutline drafts sewing patterns from a client's own measurements: dresses, skirts, kaba-style tops and men's shirts, with seam checks, a fabric estimate and full-size PDF or SVG downloads.">
+<meta name="theme-color" content="#f6f3ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
+<style>
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--pad); }
+
+/* hero */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.hero::before { content: ''; position: absolute; inset: 0; opacity: .55; pointer-events: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 80% at 75% 40%, #000 20%, transparent 75%); }
+.hero .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: clamp(48px, 8vw, 104px); padding-bottom: clamp(56px, 8vw, 112px); }
+@media (max-width: 960px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
+.hero h1 { font-size: clamp(42px, 6vw, 76px); font-weight: 600; letter-spacing: -0.035em; line-height: .98; margin: 18px 0 22px; }
+.hero h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
+.hero .lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--soft); max-width: 50ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.proof { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 34px; font-size: 14px; color: var(--soft); }
+.proof span { display: inline-flex; align-items: center; gap: 8px; }
+.proof svg { width: 16px; height: 16px; color: var(--accent); }
+
+/* hero visual: the technical sketch over the flat pattern */
+.visual { position: relative; aspect-ratio: 1 / 1.02; }
+.visual .card { position: absolute; overflow: hidden; background: #fff; }
+.visual .card svg { width: 100%; height: 100%; }
+.visual .pattern { inset: 0 0 18% 14%; transform: rotate(2deg); box-shadow: var(--shadow-lg); }
+.visual .sketch { left: 0; bottom: 0; width: 56%; aspect-ratio: 1 / 1.08; transform: rotate(-3deg); box-shadow: var(--shadow-lg); border: 1px solid #e6e1d7; }
+.visual .label { position: absolute; z-index: 2; font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); box-shadow: var(--shadow); }
+.visual .label.l1 { right: 6%; top: -2%; }
+.visual .label.l2 { left: 4%; bottom: -3%; background: var(--accent); color: var(--on-accent); }
+.visual .tape { position: absolute; left: 30%; top: 36%; width: 44%; height: 26px; transform: rotate(-24deg); border-radius: 3px; z-index: 1; opacity: .95;
+  background: #e8c547 repeating-linear-gradient(90deg, #1d1b18 0 1px, transparent 1px 7px) 0 0 / 100% 7px no-repeat;
+  box-shadow: 0 6px 14px rgb(40 30 20 / .22); }
+
+/* sections */
+section.block { padding: clamp(64px, 9vw, 120px) 0; }
+.section-head { max-width: 720px; margin-bottom: 44px; }
+.section-head h2 { font-size: clamp(32px, 4vw, 50px); margin-top: 14px; }
+.section-head p { color: var(--soft); font-size: 18px; margin-top: 16px; }
+
+.garments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .garments { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.garment { padding: 26px 22px 24px; display: grid; gap: 14px; align-content: start; transition: transform .2s, box-shadow .2s; }
+.garment:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.garment .ico { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); }
+.garment .ico svg { width: 40px; height: 40px; }
+.garment h3 { font-size: 22px; }
+.garment p { color: var(--soft); font-size: 15px; }
+
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+@media (max-width: 900px) { .features { grid-template-columns: minmax(0, 1fr); } }
+.feature { padding: 32px 28px 8px 0; }
+.feature + .feature { padding-left: 28px; border-left: 1px solid var(--line); }
+@media (max-width: 900px) { .feature + .feature { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
+.feature .num { font: 400 15px/1 var(--serif); color: var(--accent); font-style: italic; }
+.feature h3 { font-size: 24px; margin: 14px 0 10px; }
+.feature p { color: var(--soft); }
+.feature ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
+.feature li { display: flex; gap: 10px; }
+.feature li::before { content: ''; flex: none; width: 14px; height: 1px; margin-top: 12px; background: var(--accent); }
+
+.band { background: var(--ink); color: var(--bg); }
+.band .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
+@media (max-width: 900px) { .band .wrap { grid-template-columns: minmax(0, 1fr); } }
+.band h2 { font-size: clamp(30px, 3.6vw, 46px); }
+.band p { color: color-mix(in oklab, var(--bg) 72%, var(--ink)); margin-top: 16px; font-size: 17px; max-width: 52ch; }
+.band .eyebrow { color: color-mix(in oklab, var(--accent) 70%, var(--bg)); }
+.band .btn.primary { background: var(--bg); color: var(--ink); border-color: var(--bg); }
+.band .btn.ghost { color: var(--bg); border-color: color-mix(in oklab, var(--bg) 35%, var(--ink)); }
+.band .btn.ghost:hover { border-color: var(--bg); }
+.steps { display: grid; gap: 14px; counter-reset: s; }
+.step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; padding: 18px 20px; border-radius: var(--r-lg); background: color-mix(in oklab, var(--bg) 7%, var(--ink)); border: 1px solid color-mix(in oklab, var(--bg) 12%, var(--ink)); }
+.step::before { counter-increment: s; content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 16px/1 var(--serif); background: var(--accent); color: var(--on-accent); }
+.step h3 { font-size: 19px; }
+.step p { margin-top: 4px; font-size: 15px; }
+
+.sketch-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+@media (max-width: 900px) { .sketch-feature { grid-template-columns: minmax(0, 1fr); } }
+.sketch-frame { padding: 14px; background: var(--paper); justify-self: end; width: min(100%, 520px); transform: rotate(1.2deg); transition: transform .25s; }
+.sketch-frame:hover { transform: rotate(0deg) translateY(-3px); }
+@media (max-width: 900px) { .sketch-frame { justify-self: center; } }
+.sketch-frame img { border-radius: var(--r); background: #fff; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Cutline home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M21.6 10.6a8 8 0 1 0 0 10.8" fill="none" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round"/><path d="M19.2 13.3a4.3 4.3 0 1 0 0 5.4" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
+    <span class="brand-name">Cut<em>line</em></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="/" aria-current="page" class="hide-sm">Home</a>
+    <a href="/studio/">Studio</a>
+    <a href="/sketch/">Sketch</a>
+  </nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Made-to-measure pattern studio</p>
+        <h1>Patterns drafted to the <em>body,</em> not the size chart.</h1>
+        <p class="lede">Enter your client's measurements, choose the style, and Cutline drafts every pattern piece, with darts, notches, grainlines and seam allowance. Print it at full size and cut.</p>
+        <div class="cta">
+          <a class="btn accent lg" href="/studio/">Open the studio
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+          <a class="btn lg" href="/sketch/">See the T-shirt sketch</a>
+        </div>
+        <div class="proof">
+          <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Centimetres or inches</span>
+          <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Tiled A4 and Letter PDFs</span>
+          <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Nothing to install, nothing uploaded</span>
+        </div>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <span class="label l1">Flat pattern</span>
+        <div class="card pattern"><svg viewBox="160 680 520 400" preserveAspectRatio="xMidYMid slice"><image href="/sketch/tshirt-technical-sketch.svg" x="-160" y="0" width="880" height="1095"/></svg></div>
+        <div class="tape"></div>
+        <div class="card sketch"><svg viewBox="118 170 236 300" preserveAspectRatio="xMidYMid meet"><image href="/sketch/tshirt-technical-sketch.svg" x="-160" y="0" width="880" height="1095"/></svg></div>
+        <span class="label l2">Technical sketch</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Four blocks, every style</p>
+        <h2>From a fitted dress to a men's shirt.</h2>
+        <p>Each garment starts from a proven block and follows your choices: neckline, sleeve, skirt shape, peplum, fit and more.</p>
+      </div>
+      <div class="garments">
+        <a class="card garment" href="/studio/" style="text-decoration:none">
+          <div class="ico"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M17 6h10l2 5-3 6 6 21H12l6-21-3-6z"/></svg></div>
+          <h3>Dress</h3><p>Fitted bodice with bust and waist darts, a set-in sleeve and a straight, pencil or A-line skirt.</p>
+        </a>
+        <a class="card garment" href="/studio/" style="text-decoration:none">
+          <div class="ico"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M14 9h16l6 27H8z"/><path d="M14 13h16"/></svg></div>
+          <h3>Skirt</h3><p>Waistband skirt with back and front darts, a centre back zip and, for straight and pencil, a back slit.</p>
+        </a>
+        <a class="card garment" href="/studio/" style="text-decoration:none">
+          <div class="ico"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M16 6h12l7 6-4 4-3-2v8l6 8H12l6-8v-8l-3 2-4-4z"/></svg></div>
+          <h3>Kaba-style top</h3><p>Fitted bodice with a side bust dart and waist darts, and a full or half circular peplum.</p>
+        </a>
+        <a class="card garment" href="/studio/" style="text-decoration:none">
+          <div class="ico"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M17 6l5 4 5-4 9 5-3 7-4-2v20H15V16l-4 2-3-7z"/><path d="M22 10v26"/></svg></div>
+          <h3>Men's shirt</h3><p>Back yoke, collar on a stand, buttoned front, cuffs, sleeve pleats and an optional chest pocket.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2>Measure, style, print. The drafting happens as you type.</h2>
+        <p>There is no generate button. Change a measurement and the sketch, the pieces, the seam checks and the fabric estimate redraw together.</p>
+        <div class="cta">
+          <a class="btn primary lg" href="/studio/">Start drafting</a>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step"><div><h3>Measure</h3><p>Up to thirteen body measurements for women and nine for men. Start from a UK size 8 to 20, or an 88 to 112 cm chest, and adjust.</p></div></div>
+        <div class="step"><div><h3>Style</h3><p>Pick the neckline, sleeve, shape and fit. The finished-garment table shows the ease added to each measurement.</p></div></div>
+        <div class="step"><div><h3>Print and cut</h3><p>Download tiled A4 or Letter PDFs, one full-size sheet, or SVG. A 5 cm square confirms the scale.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Built like a pattern room</p>
+        <h2>Everything a cutter checks, checked for you.</h2>
+      </div>
+      <div class="features">
+        <div class="feature">
+          <p class="num">i.</p><h3>Seams that agree</h3>
+          <p>Matching seams are measured against each other before you print.</p>
+          <ul><li>Shoulder and side seams, back against front</li><li>Sleeve crown ease against the armhole</li><li>Waist seam, bodice against skirt</li></ul>
+        </div>
+        <div class="feature">
+          <p class="num">ii.</p><h3>Marked like a pro block</h3>
+          <p>Pieces carry the markings a sewist expects.</p>
+          <ul><li>Darts, notches and grainlines</li><li>Seam and hem allowance, or net lines</li><li>Fold edges and cutting counts</li></ul>
+        </div>
+        <div class="feature">
+          <p class="num">iii.</p><h3>Fabric you can buy</h3>
+          <p>A yardage estimate for 112, 115 or 150 cm fabric, with a warning when a piece is wider than the folded width.</p>
+          <ul><li>Saved clients, kept in this browser</li><li>Light and dark themes</li><li>Works on a phone at the fitting</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top:0">
+    <div class="wrap sketch-feature">
+      <div>
+        <p class="eyebrow">Also in the project</p>
+        <h2 style="font-size:clamp(30px,3.4vw,44px);margin-top:14px">The T-shirt technical sketch and flat pattern.</h2>
+        <p class="muted" style="font-size:17px;margin-top:16px">A short-sleeve crew-neck tee in ribana knit: front and back flats with ribbed cuffs and neckband, and the back, front, sleeve and neckband pieces on a grid.</p>
+        <div class="cta"><a class="btn" href="/sketch/">Open the sketch</a></div>
+      </div>
+      <a class="card sketch-frame" href="/sketch/" aria-label="Open the T-shirt sketch"><img src="/sketch/tshirt-technical-sketch.svg" alt="T-shirt technical sketch and flat pattern" loading="lazy" width="880" height="1095"></a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span class="brand-name">Cut<em style="font-style:normal;color:var(--accent)">line</em></span>
+  <p>Drafting follows published proportional block methods (W. Aldrich, <i>Metric Pattern Cutting</i>), adapted. Always make a calico test fit before cutting good fabric.</p>
+</footer>
+</body>
+</html>

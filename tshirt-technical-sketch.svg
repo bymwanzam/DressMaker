@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-160 0 880 1095" width="880" height="1095">
+  <title>Technical sketch and flat pattern: short-sleeve crew-neck T-shirt</title>
+  <style>
+    .ln{fill:none;stroke:#3d4a4f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+    .rib{fill:none;stroke:#3d4a4f;stroke-width:0.8;vector-effect:non-scaling-stroke}
+    .st{fill:none;stroke:#3d4a4f;stroke-width:0.8;stroke-dasharray:2.5 1.8;vector-effect:non-scaling-stroke}
+  </style>
+  <rect x="-160" y="0" width="880" height="1095" fill="#fff"/>
+
+  <!-- SIDEBAR: the design tool's sections (no logo). Sleeves is the open section, in pink. -->
+  <g id="sidebar" transform="translate(-160 0)" font-family="'Open Sans','Segoe UI',Arial,sans-serif" font-size="14"
+     text-anchor="middle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="155" height="1095" fill="#f4f6f7"/>
+    <rect x="0" y="0" width="155" height="88" fill="#fff"/>
+    <path d="M0,88.5H155M155.5,0V1095" stroke="#e1e5e7"/>
+    <text x="16" y="52" text-anchor="start" font-size="16" fill="#9aa3a8" stroke="none" letter-spacing="0.3">UNTITLED</text>
+
+    <!-- Silhouettes: a T-shirt -->
+    <g stroke="#4a5558" stroke-width="2.4">
+      <path d="M68,118L55,123L46,143L57,148L62,138L62,168Q77,172 92,168L92,138L97,148L108,143L99,123L86,118Q77,126 68,118Z"/>
+      <path d="M70,119Q77,123 84,119"/>
+    </g>
+    <text x="77" y="194" fill="#5c666b" stroke="none">SILHOUETTES</text>
+
+    <!-- Necklines: a torso with the neckline -->
+    <g stroke="#4a5558" stroke-width="2.4">
+      <path d="M68,226Q70,240 60,244Q50,248 47,262L44,290M86,226Q84,240 94,244Q104,248 107,262L110,290"/>
+      <path d="M60,244L77,264L94,244M66,243L77,256L88,243"/>
+      <path d="M55,266L52,292M99,266L102,292"/>
+    </g>
+    <text x="77" y="314" fill="#5c666b" stroke="none">NECKLINES</text>
+
+    <!-- Sleeves: a torso with the sleeves highlighted (the open section) -->
+    <g stroke="#d9567a" stroke-width="2.4">
+      <path d="M60,364Q50,368 47,382L44,410L52,412L56,386Z" fill="#f7d3de"/>
+      <path d="M94,364Q104,368 107,382L110,410L102,412L98,386Z" fill="#f7d3de"/>
+      <path d="M68,346Q70,360 60,364M86,346Q84,360 94,364"/>
+      <path d="M60,364L77,384L94,364M66,363L77,376L88,363"/>
+      <path d="M58,370L56,412M96,370L98,412"/>
+    </g>
+    <text x="77" y="434" fill="#d9567a" stroke="none">SLEEVES</text>
+
+    <!-- Pockets: a patch pocket with a flap and button -->
+    <g stroke="#4a5558" stroke-width="2.4">
+      <path d="M53,480V510Q53,522 65,524H89Q101,522 101,510V480Z" fill="#fff"/>
+      <path d="M53,480L54,497Q77,503 100,497L101,480" stroke="#9aa3a8"/>
+      <rect x="70" y="489" width="14" height="10" rx="2" stroke-width="1.6"/>
+      <circle cx="75" cy="494" r="1" fill="#4a5558" stroke="none"/><circle cx="79" cy="494" r="1" fill="#4a5558" stroke="none"/>
+    </g>
+    <text x="77" y="554" fill="#5c666b" stroke="none">POCKETS</text>
+
+    <!-- Color -->
+    <circle cx="77" cy="606" r="25" stroke="#4a5558" stroke-width="3"/>
+    <text x="77" y="664" fill="#5c666b" stroke="none">COLOR</text>
+
+    <!-- Fabric -->
+    <rect x="53" y="700" width="48" height="48" stroke="#4a5558" stroke-width="3"/>
+    <text x="77" y="784" fill="#5c666b" stroke="none">FABRIC</text>
+  </g>
+
+  <!-- UI: heading, fabric dropdown, view tabs -->
+  <g font-family="'Open Sans','Segoe UI',Arial,sans-serif">
+    <text x="21" y="43" font-size="16" font-weight="700" fill="#3d4a4f" letter-spacing="0.3">TECHNICAL SKETCH</text>
+    <rect x="21.5" y="69.5" width="239" height="53" rx="6" fill="#fff" stroke="#b5bcc0"/>
+    <text x="37" y="86" font-size="12" fill="#6b6f8a" letter-spacing="0.3">FABRIC TYPE</text>
+    <text x="37" y="109" font-size="16" fill="#2b2f33">Ribana</text>
+    <path d="M229,89L237,97L245,89" fill="none" stroke="#3d4a4f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text y="152" font-size="16" letter-spacing="0.3">
+      <tspan x="21" fill="#4a7d99">BOTH</tspan>
+      <tspan x="84" fill="#a9c0cc">FRONT</tspan>
+      <tspan x="156" fill="#a9c0cc">BACK</tspan>
+    </text>
+  </g>
+  <defs>
+    <g id="sleeve">
+      <path class="ln" d="M167,206L130,296L172,316L184,286"/>
+      <path class="ln" d="M130,296L126,305L168,325L172,316"/>
+      <path class="rib" d="M132.6,297.3L128.6,306.3M135.3,298.5L131.3,307.5M137.9,299.8L133.9,308.8M140.5,301L136.5,310M143.1,302.3L139.1,311.3M145.8,303.5L141.8,312.5M148.4,304.8L144.4,313.8M151,306L147,315M153.6,307.3L149.6,316.3M156.3,308.5L152.3,317.5M158.9,309.8L154.9,318.8M161.5,311L157.5,320M164.1,312.3L160.1,321.3M166.8,313.5L162.8,322.5M169.4,314.8L165.4,323.8"/>
+    </g>
+    <g id="tee">
+      <path class="ln" d="M217,184L167,206C174,235 178,262 184,286C180,340 178,400 178,445Q251,471 324,445C324,400 322,340 318,286C324,262 328,235 335,206L285,184"/>
+      <use xlink:href="#sleeve" href="#sleeve"/>
+      <use xlink:href="#sleeve" href="#sleeve" transform="matrix(-1 0 0 1 502 0)"/>
+    </g>
+  </defs>
+
+  <!-- FRONT -->
+  <g id="front">
+    <use xlink:href="#tee" href="#tee"/>
+    <path class="ln" d="M217,184Q251,178 285,184"/>
+    <path class="ln" d="M224,184Q251,180 278,184"/>
+    <path class="ln" d="M217,184Q251,246 285,184"/>
+    <path class="ln" d="M224,184Q251,228 278,184"/>
+    <path class="st" d="M220,186Q251,240 282,186"/>
+    <path class="st" d="M221,186Q251,236 281,186"/>
+  </g>
+
+  <!-- BACK -->
+  <g id="back" transform="translate(339 180) scale(0.68)">
+    <use xlink:href="#tee" href="#tee"/>
+    <path class="ln" d="M217,184Q251,196 285,184"/>
+    <path class="ln" d="M214,186Q251,206 288,186"/>
+    <path class="rib" d="M219.6,184.9L216.8,187.5M222.2,185.7L219.7,188.8M224.8,186.4L222.5,190.1M227.5,187.1L225.4,191.2M230.1,187.7L228.2,192.2M232.7,188.3L231.1,193.1M235.3,188.7L233.9,193.9M237.9,189.1L236.8,194.5M240.5,189.4L239.6,195.1M243.2,189.7L242.5,195.5M245.8,189.9L245.3,195.8M248.4,190L248.2,195.9M251,190L251,196M253.6,190L253.8,195.9M256.2,189.9L256.7,195.8M258.8,189.7L259.5,195.5M261.5,189.4L262.4,195.1M264.1,189.1L265.2,194.5M266.7,188.7L268.1,193.9M269.3,188.3L270.9,193.1M271.9,187.7L273.8,192.2M274.5,187.1L276.6,191.2M277.2,186.4L279.5,190.1M279.8,185.7L282.3,188.8M282.4,184.9L285.2,187.5"/>
+  </g>
+
+  <!-- FLAT PATTERN: back, front, sleeve and rib neckband on a grid. Each piece is drawn as a double
+       line (the seam allowance): a grey stroke with a narrower white stroke over the same path. -->
+  <g id="flat-pattern" transform="translate(0 520)">
+    <text x="21" y="43" font-family="'Open Sans','Segoe UI',Arial,sans-serif" font-size="16" font-weight="700"
+          fill="#3d4a4f" letter-spacing="0.3">FLAT PATTERN</text>
+    <defs>
+      <pattern id="grid-minor" width="8" height="8" patternUnits="userSpaceOnUse" x="170" y="162">
+        <path d="M8,0L0,0L0,8" fill="none" stroke="#e7e9eb" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="grid-major" width="40" height="40" patternUnits="userSpaceOnUse" x="170" y="162">
+        <rect width="40" height="40" fill="url(#grid-minor)"/>
+        <path d="M40,0L0,0L0,40" fill="none" stroke="#cdd2d5" stroke-width="0.8"/>
+      </pattern>
+      <style>
+        .sa{fill:none;stroke:#8d9397;stroke-width:7;stroke-linejoin:round}
+        .sa-in{fill:none;stroke:#fff;stroke-width:5;stroke-linejoin:round}
+        .gr{fill:none;stroke:#8d9397;stroke-width:1}
+        .nt{fill:none;stroke:#7d8387;stroke-width:1}
+      </style>
+      <path id="p-back" d="M258,168Q295,190 332,168L403,185C394,225 390,262 394,278Q400,292 418,295L415,458L175,458L172,295Q190,292 196,278C200,262 196,225 187,185Z"/>
+      <path id="p-front" d="M517,168Q548,212 579,168L648,192C638,225 632,262 644,275Q656,282 671,282L668,440C626,452 586,448 548,446C510,444 470,450 428,440L425,282Q440,282 452,275C464,262 458,225 448,192Z"/>
+      <path id="p-sleeve" d="M172,548C185,535 205,525 213,505C225,480 238,465 257,465C276,465 290,480 302,505C310,525 330,535 343,548Z"/>
+      <path id="p-band" d="M348,465L485,465L485,488L348,488Z"/>
+    </defs>
+    <rect x="170" y="162" width="502" height="393" fill="url(#grid-major)"/>
+
+    <g>
+      <use href="#p-back" xlink:href="#p-back" class="sa"/><use href="#p-back" xlink:href="#p-back" class="sa-in"/>
+      <use href="#p-front" xlink:href="#p-front" class="sa"/><use href="#p-front" xlink:href="#p-front" class="sa-in"/>
+      <use href="#p-sleeve" xlink:href="#p-sleeve" class="sa"/><use href="#p-sleeve" xlink:href="#p-sleeve" class="sa-in"/>
+      <use href="#p-band" xlink:href="#p-band" class="sa"/><use href="#p-band" xlink:href="#p-band" class="sa-in"/>
+    </g>
+
+    <!-- grain lines (centre back, centre front) -->
+    <path class="gr" d="M293.5,182V458M296.5,182V458"/>
+    <path class="gr" d="M546.5,192V446M549.5,192V446"/>
+
+    <!-- notches -->
+    <path class="nt" d="M194,265h8M394,265h-8M172,368h7M418,368h-7M295,454v8
+                        M455,262h8M641,262h-8M425,355h7M671,355h-7M548,442v8
+                        M257,461v8M213,505l6,4M302,505l-6,4
+                        M416,461v8M416,484v8"/>
+  </g>
+</svg>

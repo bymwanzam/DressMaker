@@ -1,0 +1,14 @@
+{
+  "name": "dressmaker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cutline pattern studio (made-to-measure pattern drafting) and the T-shirt technical sketch, served by a small Node.js server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
