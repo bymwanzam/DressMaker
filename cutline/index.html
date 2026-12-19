@@ -3,146 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pattern studio · Ayinke Fashion</title>
-<meta name="description" content="Draft made-to-measure patterns from a client's measurements: dresses, skirts, kaba-style tops and men's shirts, with a flat sketch, seam checks and full-size PDF or SVG downloads.">
-<meta name="claude:search" content="A made-to-measure pattern drafting tool for tailors and fashion designers. Pick a dress, skirt, kaba-style top or men's shirt, enter a client's body measurements in centimetres or inches, choose the style, and see a flat design sketch plus the drafted pattern pieces with darts, notches, grainlines and seam allowance. Pieces download as full-size SVG or PDF, tiled for A4 or Letter home printing.">
-<meta name="theme-color" content="#f6f3ed" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<title>Cutline pattern studio</title>
+<meta name="claude:search" content="A made-to-measure pattern drafting tool for tailors and fashion designers. Pick a dress, skirt, kaba-style top, men's shirt, mermaid dress, off-shoulder maxi dress, women's fitted shirt or wide-leg trousers, enter a client's body measurements in centimetres or inches, choose the style, and see a flat design sketch plus the drafted pattern pieces with darts, notches, grainlines and seam allowance. Pieces download as full-size SVG or PDF, tiled for A4 or Letter home printing. Like a pattern-making CAD or made-to-measure configurator, with a tape-measure yellow header.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/brand.css">
 <script src="/theme.js"></script>
 <style>
-/* ---------- studio layout ---------- */
-.studio { display: grid; grid-template-columns: minmax(0, 392px) minmax(0, 1fr); min-height: calc(100vh - var(--bar-h)); }
-@media (max-width: 980px) { .studio { grid-template-columns: minmax(0, 1fr); } }
-
-aside.controls {
-  background: var(--paper); border-right: 1px solid var(--line);
-  padding: 22px 24px 48px; position: sticky; top: var(--bar-h);
-  height: calc(100vh - var(--bar-h)); overflow-y: auto; scrollbar-width: thin;
-}
-@media (max-width: 980px) { aside.controls { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } }
-.controls-head { margin-bottom: 18px; }
-.controls-head h1 { font-size: 28px; }
-.controls-head p { color: var(--soft); font-size: 14px; margin-top: 6px; }
-
-fieldset { border: 0; padding: 18px 0 20px; margin: 0; border-top: 1px solid var(--line); }
-legend { display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 12px; font: 600 17px/1.2 var(--serif); letter-spacing: -0.01em; }
-legend::before {
-  counter-increment: step; content: counter(step);
-  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-  font: 600 12px/1 var(--sans); background: var(--ink); color: var(--bg);
-}
-aside.controls { counter-reset: step; }
-
-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--ink); }
-input[type=number], input[type=text], select {
-  width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  background: var(--bg); font-size: 15px; transition: border-color .15s, box-shadow .15s, background .15s;
-}
-input[type=number]:hover, input[type=text]:hover, select:hover { border-color: var(--faint); }
-input[type=number]:focus, input[type=text]:focus, select:focus { outline: none; border-color: var(--accent); background: var(--paper); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
-select { appearance: none; padding-right: 34px; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8377' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px; }
-input[type=number] { font-variant-numeric: tabular-nums; }
-
-.garments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.garments button {
-  display: grid; justify-items: center; gap: 4px; padding: 12px 4px 10px; min-height: 44px; cursor: pointer;
-  border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg);
-  font-size: 13px; font-weight: 600; color: var(--soft); transition: border-color .15s, background .15s, color .15s, box-shadow .15s;
-}
-.garments button:hover { border-color: var(--faint); color: var(--ink); }
-.garments button svg { width: 40px; height: 40px; stroke-width: 1.6; }
-.garments button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1px var(--accent); }
-
-.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 12px; }
-.m small { display: block; color: var(--soft); font-size: 12px; line-height: 1.35; margin-top: 4px; }
-.m.bad input { border-color: var(--red); box-shadow: 0 0 0 3px color-mix(in oklab, var(--red) 18%, transparent); }
-.unit { position: relative; }
-.unit span { position: absolute; right: 12px; top: 12px; color: var(--faint); font-size: 13px; pointer-events: none; }
-.unit input { padding-right: 38px; }
-
-.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--line); }
-.seg button { border: 0; background: none; border-radius: 999px; padding: 0 14px; min-height: 36px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--soft); transition: background .15s, color .15s, box-shadow .15s; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed=true] { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
-
-.clients { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
-.clients .btn { min-height: 44px; padding: 0 14px; }
-.note { color: var(--soft); font-size: 13px; }
-#sampleNote { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; }
-
-.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
-.swatches button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); cursor: pointer; padding: 0; box-shadow: inset 0 0 0 2px color-mix(in oklab, #fff 18%, transparent); transition: transform .15s; }
-.swatches button:hover { transform: scale(1.08); }
-.swatches button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-/* ---------- canvas ---------- */
-section.view { padding: 22px var(--pad) 56px; display: grid; gap: 20px; align-content: start; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-.toolbar .title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.toolbar h2 { font-size: clamp(26px, 2.6vw, 34px); }
-.toolbar .tag { font-size: 13px; color: var(--soft); }
-.warnbox { border: 1px solid color-mix(in oklab, var(--red) 35%, var(--line)); border-left: 4px solid var(--red); border-radius: var(--r); padding: 12px 16px; background: color-mix(in oklab, var(--red) 7%, var(--paper)); font-size: 14px; }
-.warnbox:empty { display: none; }
-
-.design { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 1240px) { .design { grid-template-columns: minmax(0, 1fr); } }
-.stage { border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 28px; display: grid; place-items: center; min-height: 480px; position: relative; overflow: hidden; }
-.stage::after { content: 'FRONT · FLAT SKETCH'; position: absolute; left: 18px; top: 14px; font: 600 11px/1 var(--sans); letter-spacing: .14em; color: var(--faint); }
-.stage svg { width: 100%; max-height: 70vh; filter: drop-shadow(0 10px 18px light-dark(rgb(40 30 20 / .12), rgb(0 0 0 / .45))); }
-
-.facts { display: grid; gap: 14px; }
-.fact { padding: 18px 20px; }
-.fact h3 { font-size: 17px; margin-bottom: 10px; }
-.fact .lead { color: var(--soft); font-size: 14px; }
-.fact.hero { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.fact.hero h3 { color: color-mix(in oklab, var(--bg) 70%, var(--ink)); font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
-.fact.hero .note { color: color-mix(in oklab, var(--bg) 72%, var(--ink)); margin-top: 8px; }
-.big { font: 600 52px/1 var(--serif); letter-spacing: -0.03em; }
-
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
-tr:last-child td { border-bottom: 0; }
-th { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-.ok, .warn { font-weight: 600; }
-td.ok::before, td.warn::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: currentColor; }
-.ok { color: var(--ok); }
-.warn { color: var(--red); }
-
-.sheet-tools { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-.sheet-tools label { margin: 0; }
-input[type=range] { accent-color: var(--accent); width: 200px; height: 44px; }
-.sheet { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: auto; max-height: 76vh; }
-.sheet svg { display: block; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--soft); }
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
-.legend i { width: 22px; height: 0; border-top: 2px solid var(--ink); }
-.legend i.stitch { border-top: 2px dashed var(--soft); }
-.legend i.notch { border-color: var(--red); }
-.legend i.grain { border-color: var(--blue); }
-.legend i.square { width: 12px; height: 12px; border: 1.5px solid var(--ink); }
-
-.panel { padding: 22px 24px; }
-.panel h3 { font-size: 20px; }
-.panel .sub { color: var(--soft); font-size: 14px; margin-top: 4px; }
-.downloads { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 10px; }
-.msg { min-height: 20px; font-size: 13px; color: var(--soft); }
-details.method { margin-top: 0; }
-details.method summary { cursor: pointer; font: 600 17px/1.3 var(--serif); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-details.method summary::-webkit-details-marker { display: none; }
-details.method summary::after { content: '+'; font: 400 22px/1 var(--sans); color: var(--soft); transition: transform .2s; }
-details.method[open] summary::after { transform: rotate(45deg); }
-ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--soft); display: grid; gap: 6px; }
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f1f1ee);--soft:light-dark(#5d5d5a,#b5b5ae);--line:light-dark(#dedcd5,#34332f);--panel:light-dark(#f6f5f1,#1b1b19);--tape:#f6c400;--tapeInk:#141414;--red:light-dark(#d1342f,#ff6b5e);--blue:light-dark(#1f4fd6,#7da2ff);--paper:light-dark(#ffffff,#1e1e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.05}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--tape);color:var(--tapeInk);position:relative;padding:22px max(4vw,16px) 34px}
+header h1{font-size:clamp(30px,4.4vw,48px);font-weight:800;letter-spacing:-0.01em}
+header p{margin:6px 0 0;max-width:62ch;font-size:16px}
+.tape{position:absolute;left:0;right:0;bottom:0;height:16px;background:
+ repeating-linear-gradient(90deg,var(--tapeInk) 0 1.5px,transparent 1.5px 100%) 0 0/50px 16px no-repeat,
+ repeating-linear-gradient(90deg,var(--tapeInk) 0 1px,transparent 1px 10px) 0 9px/100% 7px repeat-x,
+ repeating-linear-gradient(90deg,var(--tapeInk) 0 1.5px,transparent 1.5px 50px) 0 2px/100% 14px repeat-x}
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:0;min-height:70vh}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:18px max(2vw,16px) 40px}
+section.view{padding:18px max(2.5vw,16px) 40px}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend,h3{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:19px;margin-bottom:10px;padding:0}
+.garments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.garments button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 4px 6px;cursor:pointer;display:grid;justify-items:center;gap:2px;font-size:14px;min-height:44px}
+.garments button svg{width:44px;height:44px}
+.garments button[aria-pressed=true]{border-color:var(--ink);background:var(--tape);color:var(--tapeInk)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+input[type=number],input[type=text],select{width:100%;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.m{margin-bottom:2px}
+.m small{display:block;color:var(--soft);font-size:13px;line-height:1.3;margin-top:3px}
+.m.bad input{border-color:var(--red)}
+.unit{position:relative}.unit span{position:absolute;right:10px;top:11px;color:var(--soft);font-size:14px;pointer-events:none}
+.unit input{padding-right:34px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 14px;min-height:38px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);background:var(--bg);border-radius:8px;padding:0 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tabs .seg{margin-right:auto}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.swatches button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
+.check input{width:22px;height:22px}
+.design{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:1100px){.design{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border-radius:14px;padding:10px;display:grid;place-items:center;min-height:420px}
+.stage svg{width:100%;max-height:72vh}
+.facts{display:grid;gap:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:light-dark(#137a3a,#64d68f);font-weight:600}.warn{color:var(--red);font-weight:600}
+.big{font-family:Archivo,Inter,sans-serif;font-size:40px;font-weight:800;line-height:1}
+.note{color:var(--soft);font-size:14px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:78vh}
+.sheet svg{display:block}
+.downloads{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.msg{min-height:22px;font-size:14px;color:var(--soft)}
+.clients{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.warnbox{border-left:4px solid var(--red);padding:8px 12px;background:var(--panel);margin-bottom:12px;font-size:15px}
+.warnbox:empty{display:none}
+ul.method{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:16px max(4vw,16px);font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.garments button,.btn{transition:background .15s}}
+/* the site's top bar and menu, as on the other pages (site/brand.css), kept apart from the studio's own header */
+header.topbar{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:18px;padding:0 max(4vw,16px);background:color-mix(in oklab,var(--bg) 82%,transparent);color:var(--ink);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit;margin-right:auto}
+.brand-mark{width:30px;height:30px;flex:none}
+.brand-name{font:800 21px/1 Archivo,Inter,sans-serif;white-space:nowrap}
+.brand-name em{font-style:normal;color:light-dark(#a3412c,#e8846a)}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{white-space:nowrap;text-decoration:none;font-size:15px;font-weight:500;color:var(--soft);padding:8px 12px;border-radius:999px}
+.nav a:hover,.nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+.theme-toggle{width:40px;height:40px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:999px;background:var(--paper);cursor:pointer;color:var(--soft);padding:0}
+.theme-toggle:hover{color:var(--ink)}
+.theme-toggle svg{width:18px;height:18px}
+@media(max-width:640px){.nav a{padding:8px 9px;font-size:14px}.brand-name{font-size:19px}.nav .hide-sm{display:none}}
+@media(max-width:400px){.brand-name{font-size:17px}.brand{gap:8px}.nav a{padding:8px 7px}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Ayinke Fashion home">
-    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M10.2 23.5 16 8.6l5.8 14.9M12.4 18.2h7.2" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 26.2c5.5-2.4 11.5-2.4 17 0" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--ink)"/><path d="M10.2 23.5 16 8.6l5.8 14.9M12.4 18.2h7.2" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 26.2c5.5-2.4 11.5-2.4 17 0" fill="none" style="stroke:light-dark(#a3412c,#e8846a)" stroke-width="1.5" stroke-dasharray="1.4 1.7" stroke-linecap="round"/></svg>
     <span class="brand-name">Ayinke <em>Fashion</em></span>
   </a>
   <nav class="nav" aria-label="Main">
@@ -153,14 +108,13 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
   </nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"></button>
 </header>
-
-<main class="studio">
-  <aside class="controls" aria-label="Garment, client, measurements and style">
-    <div class="controls-head">
-      <p class="eyebrow">Pattern studio</p>
-      <h1>Draft to the body</h1>
-      <p>Every change redrafts the pattern at once. Your work is kept in this browser.</p>
-    </div>
+<header>
+  <h1>Cutline pattern studio</h1>
+  <p>Enter a client's measurements, choose the style, and get the design sketch and the drafted pattern pieces, ready to print at full size.</p>
+  <div class="tape" aria-hidden="true"></div>
+</header>
+<main>
+  <aside>
     <fieldset>
       <legend>Garment</legend>
       <div class="garments" id="garments"></div>
@@ -168,16 +122,16 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
     <fieldset>
       <legend>Client</legend>
       <div class="clients">
-        <div><label for="client">Name</label><input type="text" id="client" autocomplete="off" placeholder="e.g. Ama Mensah"></div>
+        <div><label for="client">Name</label><input type="text" id="client" autocomplete="off"></div>
         <button class="btn" id="saveClient" type="button">Save</button>
-        <button class="btn ghost" id="delClient" type="button" aria-label="Delete saved client">Delete</button>
+        <button class="btn" id="delClient" type="button" aria-label="Delete saved client">Delete</button>
       </div>
-      <div style="margin-top:12px"><label for="saved">Saved clients on this device</label><select id="saved"></select></div>
+      <div style="margin-top:10px"><label for="saved">Saved clients on this device</label><select id="saved"></select></div>
     </fieldset>
     <fieldset>
       <legend>Measurements</legend>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px">
-        <div><label id="unitsLabel">Units</label><div class="seg" role="group" aria-labelledby="unitsLabel"><button type="button" id="uCm">cm</button><button type="button" id="uIn">inches</button></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
+        <div class="seg" role="group" aria-label="Units"><button type="button" id="uCm">cm</button><button type="button" id="uIn">inches</button></div>
         <div style="flex:1 1 150px"><label for="preset">Start from a standard size</label><select id="preset"></select></div>
       </div>
       <div class="row" id="meas"></div>
@@ -188,73 +142,56 @@ ul.method { margin: 14px 0 0; padding-left: 18px; font-size: 14px; color: var(--
       <div class="row" id="style"></div>
     </fieldset>
     <fieldset>
-      <legend>Fabric and paper</legend>
+      <legend>Fabric and pattern paper</legend>
       <label>Fabric colour</label>
       <div class="swatches" id="swatches"></div>
-      <div class="row" style="margin-top:14px">
-        <div><label for="print">Fabric look</label><select id="print"><option value="solid">Plain</option><option value="stripe">Stripe</option><option value="print">Bold print</option><option value="ankara">Ankara (wax print)</option><option value="photo">Fabric from my photo</option></select></div>
+      <div class="row" style="margin-top:12px">
+        <div><label for="print">Fabric look</label><select id="print"><option value="solid">Plain</option><option value="stripe">Stripe</option><option value="print">Bold print</option></select></div>
         <div><label for="fwidth">Fabric width</label><select id="fwidth"><option value="112">112 cm (44 in)</option><option value="150">150 cm (60 in)</option><option value="115">115 cm (45 in)</option></select></div>
         <div><label for="sa">Seam allowance</label><select id="sa"><option value="0">None (net lines)</option><option value="1">1 cm</option><option value="1.5">1.5 cm</option><option value="0.635">¼ in</option><option value="1.27">½ in</option></select></div>
         <div><label for="hem">Hem allowance</label><select id="hem"><option value="2">2 cm</option><option value="3">3 cm</option><option value="4">4 cm</option><option value="2.54">1 in</option></select></div>
       </div>
     </fieldset>
   </aside>
-
-  <section class="view" aria-label="Design and pattern">
-    <div class="toolbar">
-      <div class="title"><h2 id="gTitle">Dress</h2></div>
+  <section class="view">
+    <div class="tabs">
       <div class="seg" role="tablist" aria-label="View"><button type="button" id="tDesign" role="tab">Design</button><button type="button" id="tPattern" role="tab">Pattern pieces</button></div>
     </div>
-    <p class="muted" id="gSub" style="margin-top:-10px;max-width:70ch"></p>
     <div class="warnbox" id="warn" role="status"></div>
-
     <div id="vDesign">
       <div class="design">
-        <div class="stage grid-paper" id="sketch" aria-label="Flat sketch of the garment"></div>
+        <div class="stage" id="sketch" aria-label="Flat sketch of the garment"></div>
         <div class="facts">
-          <div class="card fact hero"><h3>Fabric to buy</h3><div class="big" id="fabric"></div><p class="note" id="fabricNote"></p></div>
-          <div class="card fact"><h3>Finished garment</h3><table id="finished"></table></div>
-          <div class="card fact"><h3>Seam checks</h3><table id="checks"></table></div>
+          <div><h3 id="gTitle">Dress</h3><p class="note" id="gSub"></p></div>
+          <div><h3>Finished garment</h3><table id="finished"></table></div>
+          <div><h3>Fabric to buy</h3><div class="big" id="fabric"></div><p class="note" id="fabricNote"></p></div>
+          <div><h3>Seam checks</h3><table id="checks"></table></div>
         </div>
       </div>
     </div>
-
     <div id="vPattern" hidden>
-      <div class="sheet-tools">
-        <label for="zoom">Zoom</label>
-        <input type="range" id="zoom" min="3" max="20" step="1" value="6">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <label for="zoom" style="margin:0">Zoom</label>
+        <input type="range" id="zoom" min="3" max="20" step="1" value="6" style="width:180px;height:44px">
         <span class="note" id="pieceCount"></span>
       </div>
-      <div class="sheet grid-paper" id="sheet" style="margin-top:12px"></div>
-      <div class="legend" style="margin-top:14px">
-        <span><i></i>Cut</span><span><i class="stitch"></i>Stitch</span><span><i class="notch"></i>Notches and darts</span>
-        <span><i class="grain"></i>Grainline, parallel to the selvedge</span><span><i class="square"></i>5 cm square checks the print scale</span>
-      </div>
+      <div class="sheet" id="sheet"></div>
+      <p class="note">Solid line: cut. Dashed line: stitch. Red: notches and darts. Blue: grainline, lay it parallel to the selvedge. The 5 cm square checks the print scale.</p>
     </div>
-
-    <div class="card panel">
-      <h3>Download the pattern</h3>
-      <p class="sub">Full size, ready to print at home or at a copy shop. Print at 100%, then measure the 5 cm square.</p>
-      <div class="downloads">
-        <button class="btn main" type="button" id="dA4" hidden>PDF, tiled A4</button>
-        <button class="btn" type="button" id="dLetter" hidden>PDF, tiled Letter</button>
-        <button class="btn" type="button" id="dFull" hidden>PDF, one full-size sheet</button>
-        <button class="btn" type="button" id="dSvg" hidden>SVG, full size</button>
-        <button class="btn ghost" type="button" id="cSvg">Copy SVG</button>
-      </div>
-      <div class="msg" id="dlMsg" role="status">Preparing downloads…</div>
+    <h3 style="margin-top:22px">Download the pattern</h3>
+    <div class="downloads">
+      <button class="btn main" type="button" id="dA4" hidden>PDF, tiled A4</button>
+      <button class="btn" type="button" id="dLetter" hidden>PDF, tiled Letter</button>
+      <button class="btn" type="button" id="dFull" hidden>PDF, one full-size sheet</button>
+      <button class="btn" type="button" id="dSvg" hidden>SVG, full size</button>
+      <button class="btn" type="button" id="cSvg">Copy SVG</button>
     </div>
-
-    <details class="card panel method">
-      <summary>How the pieces are drafted</summary>
-      <ul class="method" id="method"></ul>
-    </details>
+    <div class="msg" id="dlMsg" role="status">Preparing downloads…</div>
+    <h3 style="margin-top:18px">How the pieces are drafted</h3>
+    <ul class="method" id="method"></ul>
   </section>
 </main>
-<footer class="site-footer">
-  <span class="brand-name">Ayinke <em style="font-style:normal;color:var(--accent)">Fashion</em></span>
-  <p>Drafting follows published proportional block methods (W. Aldrich, <i>Metric Pattern Cutting</i> for Women's Wear and for Menswear), adapted. Make a calico test fit before cutting good fabric. Saved clients stay in this browser only.</p>
-</footer>
+<footer>Drafting follows published proportional block methods (W. Aldrich, Metric Pattern Cutting for Women's Wear and for Menswear), adapted. Make a calico test fit before cutting good fabric. Saved clients stay in this browser only.</footer>
 <script src="draft.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="app.js"></script>

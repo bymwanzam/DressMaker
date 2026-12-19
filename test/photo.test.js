@@ -14,6 +14,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const reading = (o) => Object.assign({
   kind: 'garment', garment: 'dress', neckline: 'v', sleeve: 'cap', skirt_shape: 'aline', skirt_length: 'midi', peplum: 'none',
   fit: 'close', tshirt_silhouette: 'none', tshirt_pocket: 'none', shirt_pocket: 'unknown', shirt_back_pleat: 'unknown',
+  flare: 'none', hip_drape: 'none', headwrap: 'unknown', skirt_gathering: 'none', hem_border: 'unknown', trouser_zip: 'unknown',
   fabric: 'ankara', colours: ['#1D5FA8', 'gold', '#e3a72f'], description: 'A blue Ankara dress.', not_supported: 'puff sleeves', confidence: 'high',
 }, o);
 
@@ -36,6 +37,18 @@ test('each garment maps onto options its drafting code accepts', () => {
   const tee = toDesign(reading({ garment: 'tshirt', neckline: 'round', sleeve: 'threequarter', tshirt_silhouette: 'oversized', tshirt_pocket: 'flap', fabric: 'knit' })).tee;
   assert.deepEqual(tee, { silhouette: 'oversized', neckline: 'crew', sleeve: 'elbow', pocket: 'flap', fabric: 'ribana', color: '#1d5fa8' });
   for (const k of ['silhouette', 'neckline', 'sleeve', 'pocket', 'fabric']) assert.ok(T.OPTIONS[k].some((o) => o.id === tee[k]), k);
+});
+
+test('the mermaid, off-shoulder, women\'s shirt and trousers readings use the studio\'s own options', () => {
+  const style = (o) => toDesign(reading(o)).studio.style;
+  assert.deepEqual(style({ garment: 'mermaid', neckline: 'scoop', sleeve: 'long', flare: 'full', hip_drape: 'right', headwrap: 'yes' }),
+    { neckline: 'round', sleeve: 'long', flare: 'full', drape: 'right', headwrap: 'yes', fit: 'close' }); // the yoke is round or boat only
+  assert.deepEqual(style({ garment: 'offshoulder', sleeve: 'threequarter', skirt_gathering: 'pleated', hem_border: 'yes' }),
+    { skirt: 'pleated', sleeveLen: 'elbow', border: 'yes', fit: 'close' });
+  assert.deepEqual(style({ garment: 'wshirt', sleeve: 'cap', shirt_pocket: 'yes', fit: 'relaxed' }), { sleeve: 'short', pockets: 'yes', fit: 'relaxed' });
+  assert.deepEqual(style({ garment: 'trousers', trouser_zip: 'unknown', fit: 'regular' }), { closure: 'back', fit: 'regular' });
+  assert.deepEqual(style({ garment: 'offshoulder', skirt_gathering: 'none', hem_border: 'unknown', sleeve: 'none' }),
+    { skirt: 'gathered', sleeveLen: 'short', border: 'no', fit: 'close' });
 });
 
 test('a fabric photo or an unreadable answer drafts nothing and keeps to known values', () => {

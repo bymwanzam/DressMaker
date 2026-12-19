@@ -121,7 +121,7 @@
       <div id="idle">
         <p class="sub">Once you upload a picture:</p>
         <ol class="steps">
-          <li><span><b>Claude names the garment and its style</b>: neckline, sleeve, skirt shape and length, peplum, fit, and the fabric's colours.</span></li>
+          <li><span><b>Claude names the garment and its style</b>: neckline, sleeve, skirt shape and length, peplum, flare, drape, border, pockets, fit, and the fabric's colours.</span></li>
           <li><span><b>You correct anything it got wrong.</b> Every choice is a menu, the same ones the studio uses.</span></li>
           <li><span><b>The studio drafts the pattern</b> to your client's measurements, with the fabric cut from your picture.</span></li>
         </ol>
@@ -168,14 +168,37 @@
     shirt: [['fit', 'Fit', [['slim', 'Slim'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]],
       ['pleat', 'Back pleat', [['yes', 'Box pleat'], ['no', 'Plain back']]],
       ['pocket', 'Chest pocket', [['yes', 'Yes'], ['no', 'No']]]],
+    // Measured lengths of these four (flare start, border depth and so on) keep the studio's own values.
+    mermaid: [['neckline', 'Lace yoke neckline', [['round', 'Round, high'], ['boat', 'Boat']]],
+      ['sleeve', 'Sleeve', [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['threequarter', 'Three-quarter'], ['long', 'Long']]],
+      ['flare', 'Flare at the hem', [['slight', 'Slight'], ['full', 'Full'], ['none', 'None, straight']]],
+      ['drape', 'Hip drape', [['left', 'Left hip'], ['right', 'Right hip'], ['none', 'None']]],
+      ['headwrap', 'Matching headwrap', [['yes', 'Yes'], ['no', 'No']]],
+      ['fit', 'Fit', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]]],
+    offshoulder: [['skirt', 'Skirt', [['gathered', 'Gathered'], ['pleated', 'Pleated']]],
+      ['fullness', 'Skirt fullness', [['2', '2 × waist'], ['2.5', '2.5 × waist'], ['3', '3 × waist']]],
+      ['sleeveLen', 'Puff sleeve', [['short', 'Short'], ['elbow', 'To the elbow']]],
+      ['puff', 'Puff size', [['0.5', 'Small'], ['0.7', 'Medium'], ['1', 'Large']]],
+      ['border', 'Contrast hem border', [['yes', 'Yes'], ['no', 'No']]],
+      ['fit', 'Fit', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]]],
+    wshirt: [['sleeve', 'Sleeve', [['elbow', 'Elbow, turned-up cuff'], ['short', 'Short, turned-up cuff']]],
+      ['pockets', 'Flap chest pockets', [['yes', 'Yes'], ['no', 'No']]],
+      ['fit', 'Fit', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]]],
+    trousers: [['closure', 'Zip', [['back', 'Centre back'], ['side', 'Left side']]],
+      ['fit', 'Fit at the hip', [['close', 'Close'], ['regular', 'Regular'], ['relaxed', 'Relaxed']]]],
   };
   var DEFAULTS = { // the studio's own starting style (cutline/app.js DEFAULT_STYLE), lengths on the menu
     dress: { neckline: 'round', sleeve: 'short', style: 'straight', fit: 'regular', length: '60' },
     skirt: { style: 'aline', fit: 'regular', length: '60' },
     top: { neckline: 'round', sleeve: 'short', peplum: 'full', fit: 'regular' },
     shirt: { fit: 'regular', pleat: 'yes', pocket: 'yes' },
+    mermaid: { neckline: 'round', sleeve: 'none', flare: 'slight', drape: 'left', headwrap: 'yes', fit: 'regular' },
+    offshoulder: { skirt: 'gathered', fullness: '2.5', sleeveLen: 'elbow', puff: '0.7', border: 'yes', fit: 'regular' },
+    wshirt: { sleeve: 'elbow', pockets: 'yes', fit: 'regular' },
+    trousers: { closure: 'back', fit: 'regular' },
   };
-  var GARMENTS = [['dress', 'Dress'], ['skirt', 'Skirt'], ['top', 'Kaba-style top'], ['shirt', "Men's shirt"], ['tshirt', 'T-shirt']];
+  var GARMENTS = [['dress', 'Dress'], ['skirt', 'Skirt'], ['top', 'Kaba-style top'], ['shirt', "Men's shirt"],
+    ['mermaid', 'Mermaid dress'], ['offshoulder', 'Off-shoulder maxi dress'], ['wshirt', "Women's fitted shirt"], ['trousers', 'Wide-leg trousers'], ['tshirt', 'T-shirt']];
   var LOOKS = [['solid', 'Plain'], ['stripe', 'Stripe'], ['print', 'Bold print'], ['ankara', 'Ankara (wax print)']];
   var TEE = window.Tee;
   var TEE_FIELDS = [['silhouette', 'Silhouette'], ['neckline', 'Neckline'], ['sleeve', 'Sleeve'], ['pocket', 'Pocket'], ['fabric', 'Fabric']];

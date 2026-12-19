@@ -1,4 +1,4 @@
-/* Ayinke Fashion drafting engine.
+/* Cutline drafting engine.
  * All lengths are centimetres. x grows to the right, y grows downward.
  * Blocks follow the published proportional methods of Winifred Aldrich
  * (Metric Pattern Cutting for Women's Wear / for Menswear), simplified where
@@ -113,7 +113,7 @@
   function offsetOutline(pc, sa, hem) {
     const pts = [], al = [];
     pc.edges.forEach((e) => {
-      const a = e.kind === 'fold' ? 0 : e.kind === 'hem' ? hem : e.kind === 'narrowhem' ? Math.min(hem, 1) : e.kind === 'none' ? 0 : sa;
+      const a = e.kind === 'fold' ? 0 : e.kind === 'casing' ? 2.5 : e.kind === 'hem' ? hem : e.kind === 'narrowhem' ? Math.min(hem, 1) : e.kind === 'none' ? 0 : sa;
       for (let i = 0; i < e.pts.length - 1; i++) {
         if (dist(e.pts[i], e.pts[i + 1]) < 1e-4) continue;
         pts.push(e.pts[i]); al.push(a);
@@ -188,6 +188,7 @@
     const Zs = add(Z, mul(sideDir, Math.min(6, dist(Z, AAf) * 0.35)));
     const ang = angleOf(sub(R, BP)) - angleOf(sub(W, BP));
     const rot = (p) => rotate(p, BP, ang);
+    const fArm0 = fArm;
     fArm = fArm.map(rot);
     const Wr = rot(W), Xr = rot(X), Zr = rot(Z), Zsr = rot(Zs);
     const sideApex = add(BP, mul(unit(sub(lerp(Zs, Zsr, 0.5), BP)), 2.5));
@@ -265,7 +266,8 @@
       sideBack: dist(Z, AAb), sideFront: dist(Zr, Zsr) + dist(Zs, AAf),
       shoulderBack: dist(Bn, d1) + dist(d2, I), shoulderFront: dist(Xr, Fn),
       backDartX: bdx, frontDartFromCF: Cx - BP.x, finishedBust: m.bust + o.bustEase,
-      dart, NW, Cx, yB, BP, I, Xr, Zr, Z
+      dart, NW, Cx, yB, BP, I, Xr, Zr, Z,
+      raw: { W, R, X, Y, Td, Z, Zs, Zsr, Zr, Xr, BP, Cx, Dy, ang, rot, fArm0, fArm, fNeck, Fn, S2, fWaist, AAf, AAb, CFw, CBw, bArm, bNeck, Bn, d1, d2, I, K, A2, Lx, Tx, bd, bdx, fdw, NW, yB, sideApex, u }
     };
   }
 
@@ -554,6 +556,564 @@
     };
   }
 
+  /* ---------- shared helpers for the newer styles ---------- */
+  function splitAtY(pts, y) {
+    const c = xAtY(pts, y);
+    if (!c) return null;
+    const q = P(c.x, y);
+    return [[...pts.slice(0, c.i), q], [q, ...pts.slice(c.i)]];
+  }
+  // hem curve from a to b that leaves each side square to the seam arriving there
+  function squareHem(a, da, b, db, n) {
+    const k = dist(a, b) / 3;
+    const toB = sub(b, a);
+    let pa = P(-da.y, da.x); if (pa.x * toB.x + pa.y * toB.y < 0) pa = mul(pa, -1);
+    let pb = P(-db.y, db.x); if (pb.x * toB.x + pb.y * toB.y > 0) pb = mul(pb, -1);
+    return bezier(a, add(a, mul(pa, k)), add(b, mul(pb, k)), b, n || 24);
+  }
+  function rectPiece(id, name, cut, w, h, kinds) {
+    kinds = kinds || ['seam', 'seam', 'seam', 'seam'];
+    const pc = piece(id, name, cut);
+    edge(pc, line(P(0, 0), P(w, 0)), kinds[0]); edge(pc, line(P(w, 0), P(w, h)), kinds[1]);
+    edge(pc, line(P(w, h), P(0, h)), kinds[2]); edge(pc, line(P(0, h), P(0, 0)), kinds[3]);
+    pc.grain = w >= h ? { a: P(w * 0.2, h * 0.5), b: P(w * 0.2 + Math.min(20, w * 0.5), h * 0.5) } : { a: P(w * 0.5, h * 0.2), b: P(w * 0.5, h * 0.2 + Math.min(30, h * 0.6)) };
+    pc.labels = { at: P(w * 0.5, h * 0.5 + (w >= h ? -0.6 : 0)), small: Math.min(w, h) < 12 };
+    return pc;
+  }
+  function pocketBag(cut) {
+    const pc = piece('pocket-bag', 'Pocket bag', cut || 'Cut 4 (2 pairs)');
+    edge(pc, line(P(0, 22), P(0, -2)), 'seam');
+    edge(pc, [P(0, -2), P(9, -2)], 'seam');
+    edge(pc, bezier(P(9, -2), P(14, -2), P(17.5, 4), P(17.5, 12), 14), 'seam');
+    edge(pc, bezier(P(17.5, 12), P(17.5, 24), P(12, 30), P(6, 30), 14), 'seam');
+    edge(pc, bezier(P(6, 30), P(2.5, 30), P(0, 27), P(0, 22), 10), 'seam');
+    pc.notches.push({ p: P(0, 0), count: 1 }, { p: P(0, 16), count: 1 });
+    pc.grain = { a: P(8, 4), b: P(8, 22) };
+    pc.labels = { at: P(9, 13), small: true };
+    pc.notes.push('Opening between the notches');
+    return pc;
+  }
+  // collar band and collar for a shirt neckline of half-length Lh, buttoning with extension ext
+  function collarSet(Lh, backLen, ext, standH, collarH) {
+    standH = standH || 3.5; collarH = collarH || 4.5;
+    const band = piece('collar-band', 'Collar band', 'Cut 2 (+ interfacing)');
+    const bLow = [P(0, standH), P(Lh * 0.5, standH), ...bezier(P(Lh * 0.5, standH), P(Lh * 0.75, standH), P(Lh * 0.92, standH - 0.4), P(Lh, standH - 1.2), 12).slice(1)];
+    const bTop = [P(0, 0), P(Lh * 0.5, 0), ...bezier(P(Lh * 0.5, 0), P(Lh * 0.75, 0), P(Lh * 0.92, -0.4), P(Lh, -1.1), 12).slice(1)];
+    const tip = bezier(P(Lh, standH - 1.2), P(Lh + ext * 0.8, standH - 1.35), P(Lh + ext + 0.2, standH - 2.3), P(Lh + ext - 0.4, -0.6), 10);
+    edge(band, line(P(0, 0), P(0, standH)), 'fold');
+    edge(band, bLow, 'seam');
+    edge(band, tip, 'seam');
+    edge(band, [P(Lh + ext - 0.4, -0.6), P(Lh, -1.1)], 'seam');
+    edge(band, rev(bTop), 'seam');
+    band.notches.push({ p: at(bLow, backLen).p, count: 1 }, { p: at(bLow, Lh).p, count: 1 });
+    band.grain = { a: P(1.5, standH / 2), b: P(Math.min(Lh * 0.6, 14), standH / 2) };
+    band.labels = { at: P(Lh * 0.5, standH * 0.46), small: true };
+    const col = piece('collar', 'Collar', 'Cut 2 (+ interfacing) on fold');
+    const cLow = [P(0, 0), P(Lh * 0.55, 0), ...bezier(P(Lh * 0.55, 0), P(Lh * 0.8, 0), P(Lh * 0.93, -0.4), P(Lh, -1.1), 10).slice(1)];
+    const cpt = P(Lh + 1.5, -1.1 - (collarH + 1.7));
+    const cUp = [P(0, -collarH), P(Lh * 0.5, -collarH), ...bezier(P(Lh * 0.5, -collarH), P(Lh * 0.8, -collarH - 0.1), P(Lh + 0.6, -collarH - 1.1), cpt, 12).slice(1)];
+    edge(col, line(P(0, -collarH), P(0, 0)), 'fold');
+    edge(col, cLow, 'seam');
+    edge(col, line(P(Lh, -1.1), cpt), 'seam');
+    edge(col, rev(cUp), 'seam');
+    col.notches.push({ p: at(cLow, backLen).p, count: 1 });
+    col.grain = { a: P(2, -collarH / 2), b: P(Math.min(Lh * 0.6, 14), -collarH / 2) };
+    col.labels = { at: P(Lh * 0.55, -collarH * 0.53), small: true };
+    return { band, col };
+  }
+  // one long panel edge: spline through the fitted points, then a flare curve to the hem
+  function panelEdge(fitPts, flareStart, hemPt) {
+    const all = fitPts.concat([flareStart]);
+    const top = spline(all, null, add(flareStart, P(0, 8)), 12);
+    if (!hemPt || dist(flareStart, hemPt) < 0.5) return top;
+    const d = hemPt.y - flareStart.y;
+    const fl = bezier(flareStart, add(flareStart, P(0, d * 0.45)), add(hemPt, P((flareStart.x - hemPt.x) * 0.15, -d * 0.35)), hemPt, 18);
+    return top.concat(fl.slice(1));
+  }
+
+  /* ---------- mermaid dress: sweetheart princess panels, lace yoke, flared hem, hip drape ---------- */
+  function draftMermaid(m, o) {
+    const b = draftBodice(m, { bustEase: o.bustEase, waistEase: o.waistEase, neckline: o.neckline || 'round', backFold: false });
+    const r = b.raw, NW = r.NW, BP = r.BP, Cx = r.Cx;
+    const h = o.peak || 5, gap = 2.5;
+    const legR = unit(sub(r.R, BP)), legW = unit(sub(r.W, BP));
+    const Qr = add(BP, mul(legR, h)), Qw = add(BP, mul(legW, h));
+    const D0 = P(Cx, BP.y - 1);
+    const Sd = add(r.Z, mul(unit(sub(r.AAf, r.Z)), gap));
+    const dxC = D0.x - Qr.x;
+    const topC = bezier(D0, add(D0, P(-dxC * 0.18, -(D0.y - Qr.y) * 0.75)), add(Qr, P(dxC * 0.5, 0)), Qr, 20);
+    const dxS = Qw.x - Sd.x;
+    const topS = bezier(Qw, add(Qw, P(-dxS * 0.45, 0.6)), add(Sd, P(dxS * 0.35, 0.2)), Sd, 20);
+    // clearance of the side curve below the armhole (unrotated block)
+    let clear = Infinity;
+    topS.forEach((p) => { const y = yAtX(r.fArm0, p.x); if (p.x <= Math.max(...r.fArm0.map((q) => q.x)) && p.x >= Math.min(...r.fArm0.map((q) => q.x))) clear = Math.min(clear, p.y - y); });
+
+    // levels
+    const L = m.waistToFloor - (o.hemAbove || 0);
+    const yH = NW + m.waistToHip, yK = NW + m.waistToKnee;
+    const yHem = NW + L;
+    const yF = Math.min(yK + (o.flareFrom || 12), yHem - 15);
+    const f = o.flare === 'none' ? 0 : o.flare === 'full' ? 9 : 5;
+    const kneeHalf = (m.knee + (o.kneeEase || 8)) / 4;
+    const Fh = m.hip / 4 + o.hipEase / 4, Bh = Fh;
+    const dip = (x) => yAtX(r.fWaist, x) - NW;
+
+    // FRONT
+    const wcC = P(BP.x + r.fdw / 2, NW + dip(BP.x + r.fdw / 2)), wcS = P(BP.x - r.fdw / 2, NW + dip(BP.x - r.fdw / 2));
+    const cw = Cx - wcC.x, sw = wcS.x - r.AAf.x, rf = cw / (cw + sw);
+    const xc = (wcS.x + r.AAf.x) / 2;
+    const dC = dip(wcC.x), dS = dip(wcS.x), dCF = r.CFw.y - NW;
+    const cf = piece('mermaid-cf', 'Centre front', 'Cut 1 on fold');
+    const cPr = panelEdge([Qr, BP, wcC, P(Cx - Fh * rf, yH + dC), P(Cx - kneeHalf * rf, yK + dC)], P(Cx - kneeHalf * rf, yF + dC), P(Cx - kneeHalf * rf - f, yHem + dC));
+    const cHemR = P(Cx, yHem + dCF);
+    // topC runs D0 -> Qr; then princess Qr -> hem; hem -> CF; CF fold up to D0
+    edge(cf, topC, 'seam');
+    edge(cf, cPr, 'seam');
+    const cHem = squareHem(cPr[cPr.length - 1], unit(sub(cPr[cPr.length - 1], cPr[cPr.length - 2])), cHemR, P(0, 1));
+    edge(cf, cHem, o.flare === 'none' ? 'hem' : 'narrowhem');
+    edge(cf, line(cHemR, D0), 'fold');
+    cf.grain = { a: P(Cx - cw * 0.5, D0.y + 8), b: P(Cx - cw * 0.5, yHem - 12) };
+    cf.labels = { at: P(Cx - Math.min(cw, kneeHalf * rf) * 0.5, yH + 8) };
+    cf.notches.push({ p: wcC, count: 1 }, { p: P(Cx - Fh * rf, yH + dC), count: 2 }, { p: P(Cx - kneeHalf * rf, yK + dC), count: 1 });
+    cf.lines.push({ pts: [P(Cx - cw, NW + dCF * 0.5), P(Cx, NW + dCF)], dash: 'dot', label: 'Waist' });
+
+    const sf = piece('mermaid-sf', 'Side front', 'Cut 2 (a pair)');
+    const sPr = panelEdge([Qw, BP, wcS, P(xc + Fh * (1 - rf) / 2, yH + dS), P(xc + kneeHalf * (1 - rf) / 2, yK + dS)], P(xc + kneeHalf * (1 - rf) / 2, yF + dS), P(xc + kneeHalf * (1 - rf) / 2 + f, yHem + dS));
+    const sSide = panelEdge([Sd, r.AAf, P(xc - Fh * (1 - rf) / 2, yH), P(xc - kneeHalf * (1 - rf) / 2, yK)], P(xc - kneeHalf * (1 - rf) / 2, yF), P(xc - kneeHalf * (1 - rf) / 2 - f, yHem));
+    const sHem = squareHem(sPr[sPr.length - 1], unit(sub(sPr[sPr.length - 1], sPr[sPr.length - 2])), sSide[sSide.length - 1], unit(sub(sSide[sSide.length - 1], sSide[sSide.length - 2])));
+    edge(sf, rev(topS), 'seam');            // Sd -> Qw
+    edge(sf, sPr, 'seam');                  // Qw -> hem
+    edge(sf, sHem, o.flare === 'none' ? 'hem' : 'narrowhem');
+    edge(sf, rev(sSide), 'seam');           // hem -> Sd
+    sf.grain = { a: P(xc, NW - 4), b: P(xc, yHem - 12) };
+    sf.labels = { at: P(xc, yH + 10) };
+    sf.notches.push({ p: wcS, count: 1 }, { p: r.AAf, count: 1 }, { p: P(xc + Fh * (1 - rf) / 2, yH + dS), count: 2 }, { p: P(xc - Fh * (1 - rf) / 2, yH), count: 2 }, { p: P(xc + kneeHalf * (1 - rf) / 2, yK + dS), count: 1 });
+
+    // BACK
+    const bdx = r.bdx, bd = r.bd, yT = Sd.y;
+    const SdB = add(r.Z, mul(unit(sub(r.AAb, r.Z)), gap));
+    const cbw = bdx - bd / 2, sbw = r.AAb.x - (bdx + bd / 2), rb = cbw / (cbw + sbw), xcb = ((bdx + bd / 2) + r.AAb.x) / 2;
+    const topY = (x) => yT + (SdB.y - yT) * (x / SdB.x);
+    const pT = P(bdx, topY(bdx));
+    const cb = piece('mermaid-cb', 'Centre back', 'Cut 2 (a pair)');
+    const bPr = panelEdge([pT, P(cbw, NW), P(Bh * rb, yH), P(kneeHalf * rb, yK)], P(kneeHalf * rb, yF), P(kneeHalf * rb + f, yHem));
+    const cbLine = panelEdge([P(0, yT), P(0, NW), P(0, yH), P(0, yK)], P(0, yF), P(-f, yHem));
+    edge(cb, line(P(0, yT), pT), 'seam');
+    edge(cb, bPr, 'seam');
+    edge(cb, squareHem(bPr[bPr.length - 1], unit(sub(bPr[bPr.length - 1], bPr[bPr.length - 2])), cbLine[cbLine.length - 1], unit(sub(cbLine[cbLine.length - 1], cbLine[cbLine.length - 2]))), o.flare === 'none' ? 'hem' : 'narrowhem');
+    edge(cb, rev(cbLine), 'seam');
+    cb.grain = { a: P(cbw * 0.5, yT + 6), b: P(cbw * 0.5, yHem - 12) };
+    cb.labels = { at: P(Math.min(cbw, kneeHalf * rb) * 0.5, yH + 8) };
+    cb.notes.push('Centre back: invisible zip from the top edge to the hip notch');
+    cb.notches.push({ p: P(cbw, NW), count: 1 }, { p: P(0, yH), count: 1 }, { p: P(Bh * rb, yH), count: 2 }, { p: P(kneeHalf * rb, yK), count: 1 });
+    cb.lines.push({ pts: [P(0, NW), P(cbw, NW)], dash: 'dot', label: 'Waist' });
+
+    const sb = piece('mermaid-sb', 'Side back', 'Cut 2 (a pair)');
+    const sbPr = panelEdge([pT, P(bdx + bd / 2, NW), P(xcb - Bh * (1 - rb) / 2, yH), P(xcb - kneeHalf * (1 - rb) / 2, yK)], P(xcb - kneeHalf * (1 - rb) / 2, yF), P(xcb - kneeHalf * (1 - rb) / 2 - f, yHem));
+    const sbSide = panelEdge([SdB, r.AAb, P(xcb + Bh * (1 - rb) / 2, yH), P(xcb + kneeHalf * (1 - rb) / 2, yK)], P(xcb + kneeHalf * (1 - rb) / 2, yF), P(xcb + kneeHalf * (1 - rb) / 2 + f, yHem));
+    edge(sb, line(pT, SdB), 'seam');
+    edge(sb, sbSide, 'seam');
+    edge(sb, squareHem(sbSide[sbSide.length - 1], unit(sub(sbSide[sbSide.length - 1], sbSide[sbSide.length - 2])), sbPr[sbPr.length - 1], unit(sub(sbPr[sbPr.length - 1], sbPr[sbPr.length - 2]))), o.flare === 'none' ? 'hem' : 'narrowhem');
+    edge(sb, rev(sbPr), 'seam');
+    sb.grain = { a: P(xcb, yT + 6), b: P(xcb, yHem - 12) };
+    sb.labels = { at: P(xcb, yH + 10) };
+    sb.notches.push({ p: P(bdx + bd / 2, NW), count: 1 }, { p: r.AAb, count: 1 }, { p: P(xcb - Bh * (1 - rb) / 2, yH), count: 2 }, { p: P(xcb + Bh * (1 - rb) / 2, yH), count: 2 }, { p: P(xcb - kneeHalf * (1 - rb) / 2, yK), count: 1 });
+
+    // LACE YOKE (front in the rotated block, shoulder dart closed)
+    const rot = r.rot;
+    const topSr = topS.map(rot), SdR = rot(Sd);
+    const yf = piece('yoke-front', 'Lace yoke front', 'Cut 1 on fold (lace)');
+    edge(yf, r.fNeck, 'seam');
+    edge(yf, line(r.S2, D0), 'fold');
+    edge(yf, topC, 'seam');
+    edge(yf, topSr, 'seam');
+    edge(yf, line(SdR, r.Zr), 'seam');
+    edge(yf, rev(r.fArm), 'seam');
+    edge(yf, line(r.Xr, r.Fn), 'seam');
+    yf.grain = { a: P(Cx - 7, r.S2.y + 2), b: P(Cx - 7, D0.y - 2) };
+    yf.labels = { at: P((r.Zr.x + Cx) / 2, (r.S2.y + Qr.y) / 2 + 1), small: true };
+    notch(yf, rev(r.fArm), polyLen(r.fArm) - b.frontNotch, 1);
+
+    const yb = piece('yoke-back', 'Lace yoke back', 'Cut 2 (lace)');
+    edge(yb, r.bNeck, 'seam');
+    edge(yb, [r.Bn, r.d1, r.d2, r.I], 'seam');
+    edge(yb, r.bArm, 'seam');
+    edge(yb, line(r.Z, SdB), 'seam');
+    edge(yb, line(SdB, P(0, yT)), 'seam');
+    edge(yb, line(P(0, yT), r.A2), 'seam');
+    yb.darts.push({ a: r.d1, b: r.d2, apex: r.K });
+    yb.grain = { a: P(r.Lx * 0.25, r.yB - 6), b: P(r.Lx * 0.25, yT - 2) };
+    yb.labels = { at: P(r.Lx * 0.6, r.yB - 4), small: true };
+    notch(yb, r.bArm, b.backNotch, 2);
+    yb.notes.push('Button and loop at the back neck');
+
+    const pieces = [cf, sf, cb, sb, yf, yb];
+    const checks = {
+      'Princess seam front': [polyLen(cPr), polyLen(sPr)],
+      'Princess seam back': [polyLen(bPr), polyLen(sbPr)],
+      'Side seam back / front': [polyLen(sbSide), polyLen(sSide)],
+      'Yoke to panels, front': [polyLen(topC) + polyLen(topS), polyLen(topC) + polyLen(topSr)],
+      'Yoke side seam back / front': [dist(r.Z, SdB), dist(SdR, r.Zr)],
+      'Shoulder back / front': [b.shoulderBack, b.shoulderFront]
+    };
+    let sleeve = null;
+    if (o.sleeve && o.sleeve !== 'none') {
+      sleeve = womenSleeve(b, m, o);
+      pieces.push(sleeve.piece);
+      checks['Sleeve crown / armhole'] = [sleeve.capLen, b.backAH + b.frontAH];
+    }
+    if (o.drape && o.drape !== 'none') {
+      const Ld = Math.max(40, (L - m.waistToHip) * 0.8), Wt = 36, side = o.drape;
+      const dr = piece('drape', 'Hip drape', 'Cut 2 (self-lined)');
+      const bl = P(-5, Ld), br = P(Wt + 7, Ld * 0.82);
+      edge(dr, line(P(0, 0), P(Wt, 0)), 'seam');
+      edge(dr, line(P(Wt, 0), br), 'seam');
+      edge(dr, bezier(br, P(Wt * 0.7, Ld * 0.9), P(Wt * 0.2, Ld * 1.02), bl, 16), 'seam');
+      edge(dr, line(bl, P(0, 0)), 'seam');
+      [6, 14, 22].forEach((x) => { dr.lines.push({ pts: [P(x, 0), P(x, 8)], dash: 'solid' }); dr.lines.push({ pts: [P(x + 6, 0), P(x + 6, 5)], dash: 'dash' }); });
+      dr.notes.push('Fold three 3 cm pleats (solid line to dashed line) so the top is 18 cm');
+      dr.notes.push('Stitch into the ' + side + ' side seam between the drape notches');
+      dr.grain = { a: P(Wt * 0.4, 12), b: P(Wt * 0.4, Ld * 0.7) };
+      dr.labels = { at: P(Wt * 0.45, Ld * 0.45) };
+      pieces.push(dr);
+      sf.notches.push({ p: at(rev(sSide), polyLen(sSide) - polyLen(spline([Sd, r.AAf], null, null, 2)) + 0).p, count: 3 });
+      sf.notes.push('Drape between the triple notch and the waist, ' + side + ' side only');
+    }
+    const cutList = [];
+    if (o.headwrap) cutList.push('Headwrap: cut a strip 150 × 45 cm from the same print, narrow hem all round.');
+    const finished = { Bust: b.finishedBust, Waist: 2 * (b.waistBack + b.waistFront), Hip: 4 * Fh, 'Knee (both legs)': 4 * kneeHalf, Hem: 4 * kneeHalf + 14 * f, Length: L };
+    if (sleeve) { finished.Bicep = sleeve.bicep; finished['Sleeve length'] = sleeve.length; }
+    const warnings = [];
+    if (clear < 1) warnings.push('The sweetheart edge comes within ' + clear.toFixed(1) + ' cm of the armhole. Check the armhole depth and chest width.');
+    if (finished['Knee (both legs)'] < m.knee + 6) warnings.push('Less than 6 cm of walking ease at the knee.');
+    return { pieces, checks, finished, cutList, warnings, sleeve, bodice: b };
+  }
+
+  /* ---------- off-shoulder gathered maxi dress ---------- */
+  function draftOffShoulder(m, o) {
+    const b = draftBodice(m, { bustEase: o.bustEase, waistEase: o.waistEase, neckline: 'round', backFold: false });
+    const r = b.raw, NW = r.NW, Cx = r.Cx;
+    const off = o.offDepth || 6;           // how far above the underarm the neckline crosses the armhole
+    const t = (o.bandH || 7) / 2;          // the waistband is centred on the waist
+    // front: top edge crosses the (rotated) armhole
+    const fA = splitAtY(r.fArm, r.Zr.y - off);
+    if (!fA) throw new Error('The armhole is too shallow for an off-shoulder line. Check the armhole depth.');
+    const Ap = fA[1][0], fLow = fA[1];
+    const Cp = P(Cx, Ap.y + 2.5);
+    const fTop = bezier(Cp, P(Cx - (Cx - Ap.x) * 0.45, Cp.y), add(Ap, P((Cx - Ap.x) * 0.25, 0.4)), Ap, 20);
+    // raise the bottom edge by t
+    const sideDirF = unit(sub(r.AAf, r.Zs));
+    const AAf2 = sub(r.AAf, mul(sideDirF, t / Math.abs(sideDirF.y))), CF2 = P(Cx, r.CFw.y - t);
+    const fBot = bezier(AAf2, lerp(AAf2, CF2, 0.35), P(Cx - (Cx - AAf2.x) * 0.3, CF2.y), CF2, 20);
+    const fr = piece('os-front', 'Bodice front', 'Cut 1 on fold');
+    edge(fr, rev(fTop), 'casing');                 // Ap -> Cp
+    edge(fr, line(Cp, CF2), 'fold');
+    edge(fr, rev(fBot), 'seam');                   // CF2 -> AAf2
+    edge(fr, line(AAf2, r.Zs), 'seam');
+    edge(fr, line(r.Zs, r.Zsr), 'seam');
+    edge(fr, line(r.Zsr, r.Zr), 'seam');
+    edge(fr, rev(fLow), 'seam');                   // Zr -> Ap
+    fr.darts.push({ a: r.Zs, b: r.Zsr, apex: r.sideApex });
+    const BP = r.BP, apexY = BP.y + 2.5;
+    let fdw2 = 0;
+    if (r.fdw > 0) {
+      fdw2 = r.fdw * (yAtX(fBot, BP.x) - apexY) / (NW - apexY);
+      fr.darts.push({ a: P(BP.x - fdw2 / 2, yAtX(fBot, BP.x - fdw2 / 2)), b: P(BP.x + fdw2 / 2, yAtX(fBot, BP.x + fdw2 / 2)), apex: P(BP.x, apexY) });
+    }
+    fr.grain = { a: P(Cx - 4, Cp.y + 3), b: P(Cx - 4, CF2.y - 3) };
+    fr.labels = { at: P((r.Zr.x + Cx) / 2 + 1, Ap.y + 6) };
+    fr.notes.push('Top edge: fold the 2.5 cm casing for the elastic');
+    // back
+    const bA = splitAtY(r.bArm, r.Z.y - off);
+    if (!bA) throw new Error('The back armhole is too shallow for an off-shoulder line.');
+    const Bp = bA[1][0], bLow = bA[1];
+    const CBt = P(0, Bp.y + 1.5);
+    const bTop = bezier(CBt, P(Bp.x * 0.45, CBt.y), add(Bp, P(-Bp.x * 0.25, 0.3)), Bp, 20);
+    const sideDirB = unit(sub(r.AAb, r.Z));
+    const AAb2 = sub(r.AAb, mul(sideDirB, t / Math.abs(sideDirB.y))), CB2 = P(0, NW - t);
+    const bk = piece('os-back', 'Bodice back', 'Cut 2 (a pair)');
+    edge(bk, bTop, 'casing');
+    edge(bk, bLow, 'seam');
+    edge(bk, line(r.Z, AAb2), 'seam');
+    edge(bk, line(AAb2, CB2), 'seam');
+    edge(bk, line(CB2, CBt), 'seam');
+    const bdApex = r.yB + 2;
+    let bd2 = 0;
+    if (r.bd > 0) { bd2 = r.bd * (CB2.y - bdApex) / (NW - bdApex); bk.darts.push({ a: P(r.bdx - bd2 / 2, CB2.y), b: P(r.bdx + bd2 / 2, CB2.y), apex: P(r.bdx, bdApex) }); }
+    bk.grain = { a: P(r.Lx * 0.3, CBt.y + 3), b: P(r.Lx * 0.3, CB2.y - 3) };
+    bk.labels = { at: P(r.Lx * 0.6, CBt.y + 6) };
+    bk.notes.push('Centre back: zip through bodice, waistband and skirt');
+    const bodiceWaist = 2 * (polyLen(fBot) - fdw2 + AAb2.x - bd2);
+
+    // puff sleeve: set-in crown cut at the same height, then slashed and spread
+    const aB = polyLen(bLow), aF = polyLen(fLow);
+    const base = draftSleeve({ backAH: b.backAH, frontAH: b.frontAH, ease: 3, capHeight: (b.backDepth + b.frontDepth) / 2 * 0.8, minBicep: m.upperArm + 5, backNotchFromShoulder: b.backNotch, frontNotch: b.frontNotch, length: 30, hemHalf: 999 });
+    const w = base.bicep / 2, hc = base.capHeight, cap = capPoints(w, hc, true), capLen = polyLen(cap), k = capLen / (b.backAH + b.frontAH);
+    const [c1, restA] = splitAt(cap, aB * k);
+    const [, c3] = splitAt(restA, capLen - aF * k - aB * k);
+    const S = (o.puff || 0.7) * base.bicep, shl = P(-S / 2, 0), shr = P(S / 2, 0);
+    const Lsl = Math.max(hc + 8, m.sleeveLength * (o.sleeveLen === 'elbow' ? 0.5 : 0.38)) - 3;
+    const hw = w - 1;
+    const L1 = c1.map((p) => add(p, shl)), L3 = c3.map((p) => add(p, shr));
+    const pl = L1[L1.length - 1], pr = L3[0];
+    const rise = 3, drop = 2.5;
+    const sTop = bezier(pl, add(pl, P((pr.x - pl.x) / 3, -rise)), add(pr, P(-(pr.x - pl.x) / 3, -rise)), pr, 24);
+    const hr = P(hw + S / 2, Lsl), hl = P(-hw - S / 2, Lsl);
+    const sHem = bezier(hr, P(hr.x * 0.4, Lsl + drop), P(hl.x * 0.4, Lsl + drop), hl, 20);
+    const sl = piece('os-sleeve', 'Puff sleeve', 'Cut 2 (a pair)');
+    edge(sl, L1, 'seam'); edge(sl, sTop, 'casing'); edge(sl, L3, 'seam');
+    edge(sl, line(L3[L3.length - 1], hr), 'seam'); edge(sl, sHem, 'seam'); edge(sl, line(hl, L1[0]), 'seam');
+    sl.grain = { a: P(0, Math.max(pl.y, pr.y) + 2), b: P(0, Lsl - 3) };
+    sl.labels = { at: P(0, (hc + Lsl) / 2 + 2) };
+    sl.notes.push('Gather the hem into the sleeve band');
+    sl.lines.push({ pts: [P(-w - S / 2, hc), P(w + S / 2, hc)], dash: 'dot', label: 'Underarm line' });
+    const bandLen = (o.sleeveLen === 'elbow' ? m.upperArm * 0.88 : m.upperArm) + 3;
+    const band = rectPiece('sleeve-band', 'Sleeve band', 'Cut 2', bandLen, 6);
+    band.lines.push({ pts: [P(0, 3), P(bandLen, 3)], dash: 'dash', label: 'Fold' });
+
+    // waistband (centred on the waist), skirt, pockets, border
+    const bandH = o.bandH || 7;
+    const wbLen = bodiceWaist;
+    const wb = rectPiece('waistband', 'Waistband', 'Cut 2 (outer + facing, + interfacing)', wbLen, bandH);
+    const wq = wbLen / 4;
+    wb.notches.push({ p: P(wq, 0), count: 1 }, { p: P(wq * 2, 0), count: 2 }, { p: P(wq * 3, 0), count: 1 });
+    wb.notes.push('Ends at centre back; double notch is centre front');
+    const full = o.fullness || 2.5, skirtW = wbLen * full;
+    const border = o.border ? (o.borderH || 18) : 0;
+    const Ls = m.waistToFloor - t - (o.hemAbove || 2) - border;
+    const pw = skirtW / 4;
+    const sk = piece('skirt-front', 'Skirt front', 'Cut 1 on fold');
+    edge(sk, line(P(0, 0), P(pw, 0)), 'seam'); edge(sk, line(P(pw, 0), P(pw, Ls)), 'fold');
+    edge(sk, line(P(pw, Ls), P(0, Ls)), border ? 'seam' : 'hem'); edge(sk, line(P(0, Ls), P(0, 0)), 'seam');
+    const sbk = piece('skirt-back', 'Skirt back', 'Cut 2 (a pair)');
+    edge(sbk, line(P(0, 0), P(pw, 0)), 'seam'); edge(sbk, line(P(pw, 0), P(pw, Ls)), 'seam');
+    edge(sbk, line(P(pw, Ls), P(0, Ls)), border ? 'seam' : 'hem'); edge(sbk, line(P(0, Ls), P(0, 0)), 'seam');
+    sbk.notes.push('Centre back seam: zip to the notch');
+    sbk.notches.push({ p: P(pw, 20), count: 1 });
+    [sk, sbk].forEach((pc) => {
+      pc.grain = { a: P(pw * 0.5, 15), b: P(pw * 0.5, Ls - 15) };
+      pc.labels = { at: P(pw * 0.5, Ls * 0.4) };
+      pc.notches.push({ p: P(0, 4), count: 1 }, { p: P(0, 20), count: 1 });
+      pc.notes.push('Pocket opening between the side notches');
+      if (o.skirt === 'pleated') {
+        const n = Math.max(3, Math.round(pw / 12)), intake = (pw - wq) / n, step = pw / n;
+        for (let i = 0; i < n; i++) { const x0 = i * step + step * 0.15; pc.lines.push({ pts: [P(x0, 0), P(x0, 7)], dash: 'solid' }); pc.lines.push({ pts: [P(x0 + intake, 0), P(x0 + intake, 5)], dash: 'dash' }); }
+        pc.notes.push(n + ' knife pleats: bring each solid line to the dashed line, toward the side seam');
+      } else pc.notes.push('Gather the top edge to ' + (wq * 1).toFixed(1) + ' cm');
+    });
+    const pieces = [fr, bk, sl, band, wb, sk, sbk, pocketBag()];
+    if (border) {
+      const bf = rectPiece('border-front', 'Hem border front', 'Cut 1 on fold (contrast fabric)', pw, border, ['seam', 'fold', 'hem', 'seam']);
+      const bb = rectPiece('border-back', 'Hem border back', 'Cut 2 (contrast fabric)', pw, border, ['seam', 'seam', 'hem', 'seam']);
+      pieces.push(bf, bb);
+    }
+    const casing = 2 * (polyLen(fTop) + polyLen(bTop) + polyLen(sTop));
+    const elastic = m.offShoulder * 0.9;
+    return {
+      pieces,
+      checks: {
+        'Side seam back / front': [dist(r.Z, AAb2), dist(r.Zr, r.Zsr) + dist(r.Zs, AAf2)],
+        'Puff sleeve to armhole, back': [polyLen(L1), aB * k],
+        'Puff sleeve to armhole, front': [polyLen(L3), aF * k],
+        'Bodice / waistband': [bodiceWaist, wbLen]
+      },
+      finished: { Bust: b.finishedBust, Waist: wbLen, 'Neckline before elastic': casing, 'Neck elastic (cut)': elastic, 'Skirt width at top': skirtW, Length: m.waistToFloor - (o.hemAbove || 2) },
+      warnings: casing < elastic * 1.1 ? ['The neckline is barely longer than the elastic, so it will not gather. Increase the puff.'] : [],
+      cutList: ['Neck elastic: 1.5 cm wide, cut ' + elastic.toFixed(1) + ' cm (90% of the off-shoulder round), plus 2 cm overlap.'],
+      gather: casing / elastic
+    };
+  }
+
+  /* ---------- women's fitted shirt (from the bodice block) ---------- */
+  function draftWShirt(m, o) {
+    const b = draftBodice(m, { bustEase: o.bustEase, waistEase: o.waistEase, neckline: 'round', backFold: true });
+    const r = b.raw, NW = r.NW, Cx = r.Cx;
+    const below = o.lengthBelow || 18, tail = 6, ext = 1.5, facing = 5;
+    const Fh = m.hip / 4 + o.hipEase / 4, Bh = Fh;
+    const yH = NW + Math.min(m.waistToHip, below - tail) * 0.75;
+    const yHemC = r.CFw.y + below, yHemS = NW + below - tail;
+    const xF = Cx + ext + facing;
+    // front (CF at x = Cx, side to the left)
+    // lower side seams: back first, then the front side is lengthened to match it
+    const bSideLow = spline([r.AAb, P(Bh, yH), P(Bh + 0.3, yHemS)], sub(r.AAb, mul(unit(sub(r.AAb, r.Z)), 4)), null, 10);
+    const bSideLen = dist(r.Z, r.AAb) + polyLen(bSideLow), fUpper = dist(r.Zr, r.Zsr) + dist(r.Zs, r.AAf);
+    let yHemSF = yHemS, fSideLow;
+    for (let k = 0; k < 4; k++) {
+      fSideLow = spline([r.AAf, P(Cx - Fh, yH), P(Cx - Fh - 0.3, yHemSF)], sub(r.AAf, mul(unit(sub(r.AAf, r.Zs)), 4)), null, 10);
+      yHemSF += bSideLen - fUpper - polyLen(fSideLow);
+    }
+    const fHem = bezier(P(Cx, yHemC), P(Cx - Fh * 0.45, yHemC), P(Cx - Fh + 3.5, yHemSF + 0.8), fSideLow[fSideLow.length - 1], 20);
+    const fr = piece('ws-front', 'Shirt front', 'Cut 2 (a pair)');
+    edge(fr, r.fNeck, 'seam');
+    edge(fr, line(r.S2, P(xF, r.S2.y)), 'seam');
+    edge(fr, line(P(xF, r.S2.y), P(xF, yHemC)), 'narrowhem');
+    edge(fr, line(P(xF, yHemC), P(Cx, yHemC)), 'narrowhem');
+    edge(fr, fHem, 'narrowhem');
+    edge(fr, rev(fSideLow), 'seam');
+    edge(fr, line(r.AAf, r.Zs), 'seam');
+    edge(fr, line(r.Zs, r.Zsr), 'seam');
+    edge(fr, line(r.Zsr, r.Zr), 'seam');
+    edge(fr, rev(r.fArm), 'seam');
+    edge(fr, line(r.Xr, r.Fn), 'seam');
+    fr.darts.push({ a: r.Zs, b: r.Zsr, apex: r.sideApex });
+    const BP = r.BP;
+    if (r.fdw > 0) {
+      const yl = yAtX(r.fWaist, BP.x - r.fdw / 2), yr = yAtX(r.fWaist, BP.x + r.fdw / 2);
+      fr.darts.push({ a: P(BP.x - r.fdw / 2, yl), b: P(BP.x + r.fdw / 2, yr), apex: P(BP.x, BP.y + 2.5) });
+      fr.darts.push({ a: P(BP.x - r.fdw / 2, yl), b: P(BP.x + r.fdw / 2, yr), apex: P(BP.x, NW + Math.min(12, below - 3)) });
+    }
+    fr.lines.push({ pts: [P(Cx, r.S2.y), P(Cx, yHemC)], dash: 'dashdot', label: 'Centre front' });
+    fr.lines.push({ pts: [P(Cx + ext, r.S2.y), P(Cx + ext, yHemC)], dash: 'dash', label: 'Fold' });
+    const first = r.S2.y + 1.5, last = yHemC - 8, nB = Math.max(5, Math.round((last - first) / 8.5) + 1);
+    fr.marks = [];
+    for (let i = 0; i < nB; i++) fr.marks.push({ p: P(Cx, first + (last - first) * i / (nB - 1)), button: true });
+    // pocket and flap placement
+    const pkW = 11, pkX = BP.x - pkW / 2, pkY = Math.max(r.S2.y + 3, r.yB - 6);
+    fr.lines.push({ pts: [P(pkX, pkY), P(pkX + pkW, pkY), P(pkX + pkW, pkY + 12), P(pkX, pkY + 12), P(pkX, pkY)], dash: 'dot', label: o.pockets ? 'Pocket' : null });
+    if (!o.pockets) fr.lines.pop();
+    if (o.pockets) fr.lines.push({ pts: [P(pkX - 0.5, pkY - 1.5), P(pkX + pkW + 0.5, pkY - 1.5)], dash: 'solid', label: 'Flap' });
+    fr.grain = { a: P(Cx - 6, r.S2.y + 14), b: P(Cx - 6, yHemC - 6) };
+    fr.labels = { at: P((r.Zr.x + Cx) / 2, NW - 5) };
+    fr.notes.push('Right front: buttonholes on CF. Left front: buttons.');
+    notch(fr, rev(r.fArm), polyLen(r.fArm) - b.frontNotch, 1);
+    // back (on fold)
+    const yHemB = NW + below + 1;
+    const bHem = bezier(bSideLow[bSideLow.length - 1], P(Bh - 3.5, yHemS + 0.8), P(Bh * 0.45, yHemB), P(0, yHemB), 20);
+    const bk = piece('ws-back', 'Shirt back', 'Cut 1 on fold');
+    edge(bk, r.bNeck, 'seam');
+    edge(bk, [r.Bn, r.d1, r.d2, r.I], 'seam');
+    edge(bk, r.bArm, 'seam');
+    edge(bk, line(r.Z, r.AAb), 'seam');
+    edge(bk, bSideLow, 'seam');
+    edge(bk, bHem, 'narrowhem');
+    edge(bk, line(P(0, yHemB), r.A2), 'fold');
+    bk.darts.push({ a: r.d1, b: r.d2, apex: r.K });
+    if (r.bd > 0) {
+      bk.darts.push({ a: P(r.bdx - r.bd / 2, NW), b: P(r.bdx + r.bd / 2, NW), apex: P(r.bdx, r.yB + 2) });
+      bk.darts.push({ a: P(r.bdx - r.bd / 2, NW), b: P(r.bdx + r.bd / 2, NW), apex: P(r.bdx, NW + Math.min(13, below - 2)) });
+    }
+    bk.grain = { a: P(Math.max(3, r.bdx - r.bd - 4), r.yB + 4), b: P(Math.max(3, r.bdx - r.bd - 4), yHemB - 6) };
+    bk.labels = { at: P(r.Lx * 0.7, r.yB - 3) };
+    notch(bk, r.bArm, b.backNotch, 2);
+    // sleeve with turn-up cuff
+    const avgDepth = (b.backDepth + b.frontDepth) / 2;
+    const slLen = m.sleeveLength * (o.sleeve === 'short' ? 0.4 : 0.55);
+    const first0 = draftSleeve({ backAH: b.backAH, frontAH: b.frontAH, ease: 2.5, capHeight: avgDepth * 0.72, minBicep: m.upperArm + 6, backNotchFromShoulder: b.backNotch, frontNotch: b.frontNotch, length: slLen, hemHalf: 999 });
+    const sl = draftSleeve({ name: 'Shirt sleeve', backAH: b.backAH, frontAH: b.frontAH, ease: 2.5, capHeight: avgDepth * 0.72, minBicep: m.upperArm + 6, backNotchFromShoulder: b.backNotch, frontNotch: b.frontNotch, length: slLen, hemHalf: first0.bicep / 2 - 1.5, cuff: true });
+    const cuffD = 4;
+    const cuff = rectPiece('turnup-cuff', 'Turn-up cuff', 'Cut 2', sl.hem, 2 * cuffD);
+    cuff.lines.push({ pts: [P(0, cuffD), P(sl.hem, cuffD)], dash: 'dash', label: 'Fold' });
+    cuff.notes = ['Join into a ring, sew to the sleeve hem, turn up'];
+    // collar
+    const Lh = polyLen(r.bNeck) + polyLen(r.fNeck);
+    const cs = collarSet(Lh, polyLen(r.bNeck), ext, 3, 4.5);
+    const pieces = [fr, bk, sl.piece, cuff, cs.band, cs.col];
+    if (o.pockets) {
+      const pk = rectPiece('pocket', 'Chest pocket', 'Cut 2', pkW, 12 + 2.5, ['hem', 'seam', 'seam', 'seam']);
+      pk.lines.push({ pts: [P(0, 2.5), P(pkW, 2.5)], dash: 'dash', label: 'Fold' });
+      const fl = piece('flap', 'Pocket flap', 'Cut 4 (2 + 2 facing)');
+      const fw = pkW + 1;
+      edge(fl, line(P(0, 0), P(fw, 0))); edge(fl, line(P(fw, 0), P(fw, 4))); edge(fl, line(P(fw, 4), P(fw / 2, 5.5))); edge(fl, line(P(fw / 2, 5.5), P(0, 4))); edge(fl, line(P(0, 4), P(0, 0)));
+      fl.marks = [{ p: P(fw / 2, 3.8), button: true }];
+      fl.grain = { a: P(1.5, 1.6), b: P(fw - 1.5, 1.6) };
+      fl.labels = { at: P(fw / 2, 2.2), small: true };
+      pieces.push(pk, fl);
+    }
+    return {
+      pieces,
+      checks: {
+        'Shoulder back / front': [b.shoulderBack, b.shoulderFront],
+        'Side seam back / front': [dist(r.Z, r.AAb) + polyLen(bSideLow), dist(r.Zr, r.Zsr) + dist(r.Zs, r.AAf) + polyLen(fSideLow)],
+        'Sleeve crown / armhole': [sl.capLen, b.backAH + b.frontAH]
+      },
+      finished: { Bust: b.finishedBust, Waist: 2 * (b.waistBack + b.waistFront), Hip: 4 * Fh, 'Length at CB': yHemB - r.A2.y, Bicep: sl.bicep, 'Sleeve length': sl.length, 'Collar (neck)': 2 * Lh },
+      sleeve: sl
+    };
+  }
+
+  /* ---------- wide-leg trousers (trouser block after Aldrich, legs widened from the hip) ---------- */
+  function draftTrousers(m, o) {
+    const H = m.hip + (o.hipEase || 4), W = m.waist;
+    const cd = m.bodyRise + 1, hipY = m.waistToHip, C = m.waistToFloor - (o.hemAbove || 1);
+    if (hipY >= cd - 2) throw new Error('Waist to hip must be shorter than the body rise. Check both.');
+    const diagF = W <= 66 ? 2.75 : W <= 78 ? 3 : W <= 91 ? 3.25 : 3.5;
+    const diagB = W <= 66 ? 4 : W <= 78 ? 4.25 : W <= 91 ? 4.5 : 4.75;
+    // front, crease at x = 0, crotch to the left
+    const E = P(-(H / 12 + 1.5), cd), F = P(E.x, hipY), G = P(E.x, 0), Hp = P(E.x - (H / 16 + 0.5), cd);
+    const I = P(F.x + H / 4 + 0.5, hipY), J = P(G.x + 1, 0), K = P(J.x + W / 4 + 2.25, 0);
+    const Ep = add(E, mul(P(-0.7071, -0.7071), diagF));
+    const widthF = I.x - Hp.x, widthB0 = (H / 4 + 1.5) + (E.x - Hp.x) * 1.5 + (-E.x * 0.25);
+    const legCirc = Math.max(o.legHem || 80, widthF + widthB0 + 4);
+    const hb = legCirc / 4 - 0.5;
+    const Lp = P(-hb, C), Np = P(hb, C);
+    const fCrotch = spline([Hp, Ep, F], add(Hp, P(-4, 0)), add(F, P(0, -4)), 12);
+    const fSideTop = bezier(K, add(K, P((I.x - K.x) * 0.6, hipY * 0.35)), sub(I, mul(unit(sub(Np, I)), hipY * 0.4)), I, 16);
+    const fr = piece('tr-front', 'Trouser front', 'Cut 2 (a pair)');
+    edge(fr, line(J, K), 'seam');
+    edge(fr, fSideTop, 'seam');
+    edge(fr, line(I, Np), 'seam');
+    const fHem = squareHem(Np, unit(sub(Np, I)), Lp, unit(sub(Lp, Hp)));
+    edge(fr, fHem, 'hem');
+    edge(fr, line(Lp, Hp), 'seam');
+    edge(fr, fCrotch, 'seam');
+    edge(fr, line(F, J), 'seam');
+    const dx = 0;
+    fr.darts.push({ a: P(dx - 1, 0), b: P(dx + 1, 0), apex: P(dx, 10) });
+    fr.grain = { a: P(0, hipY + 4), b: P(0, C - 8) };
+    fr.lines.push({ pts: [P(Hp.x, cd), P(I.x + (Np.x - I.x) * (cd - hipY) / (C - hipY), cd)], dash: 'dot', label: 'Crotch line' });
+    fr.labels = { at: P(hb * 0.35, (cd + C) / 2) };
+    const fSide = fSideTop.concat([Np]);
+    // back
+    const Q = P(E.x * 0.75, cd), R = P(Q.x, hipY), S = P(Q.x, 0), T = lerp(Q, S, 0.5);
+    const U = P(S.x + 2, 0), V = P(U.x, -2);
+    const Lw = W / 4 + 4.25, Wb = P(V.x + Math.sqrt(Lw * Lw - 4), 0);
+    const X = P(Hp.x - (E.x - Hp.x) / 2, cd), Y = P(X.x, cd + 0.5);
+    const Qp = add(Q, mul(P(-0.7071, -0.7071), diagB));
+    const Z = P(R.x + H / 4 + 1.5, hipY);
+    const AA = P(-(hb + 1), C), AC = P(hb + 1, C);
+    const bCrotch = spline([Y, Qp, T], add(Y, P(-4, 0.2)), add(T, sub(T, V)), 12);
+    const bSideTop = bezier(Wb, add(Wb, P((Z.x - Wb.x) * 0.6, hipY * 0.35)), sub(Z, mul(unit(sub(AC, Z)), hipY * 0.4)), Z, 16);
+    const bk = piece('tr-back', 'Trouser back', 'Cut 2 (a pair)');
+    edge(bk, line(V, Wb), 'seam');
+    edge(bk, bSideTop, 'seam');
+    edge(bk, line(Z, AC), 'seam');
+    const bHem = squareHem(AC, unit(sub(AC, Z)), AA, unit(sub(AA, Y)));
+    // dip 1 cm at the crease
+    const bHemD = bHem.map((p) => P(p.x, p.y + 1 * Math.max(0, 1 - Math.abs(p.x) / (hb + 1)) ** 2));
+    edge(bk, bHemD, 'hem');
+    edge(bk, line(AA, Y), 'seam');
+    edge(bk, bCrotch, 'seam');
+    edge(bk, line(T, V), 'seam');
+    const vw = unit(sub(Wb, V)), nIn = P(-vw.y, vw.x).y > 0 ? P(-vw.y, vw.x) : P(vw.y, -vw.x);
+    [[1 / 3, 12], [2 / 3, 10]].forEach(([tt, ln]) => { const c = lerp(V, Wb, tt); bk.darts.push({ a: sub(c, mul(vw, 1)), b: add(c, mul(vw, 1)), apex: add(c, mul(nIn, ln)) }); });
+    bk.grain = { a: P(0, hipY + 4), b: P(0, C - 8) };
+    bk.labels = { at: P(hb * 0.35, (cd + C) / 2) };
+    const bSide = bSideTop.concat([AC]);
+    if (o.closure === 'back') { bk.notes.push('Centre back seam: invisible zip to the notch'); bk.notches.push({ p: at([V, T], 18).p, count: 1 }); }
+    // pockets: notches on both side seams
+    [[fr, fSide], [bk, bSide]].forEach(([pc, sd]) => { pc.notches.push({ p: at(sd, 3).p, count: 1 }, { p: at(sd, 19).p, count: 1 }); pc.notches.push({ p: at(sd, polyLen(sd.slice(0, -1)) + 0).p, count: 2 }); });
+    fr.notes.push(o.closure === 'side' ? 'Left side: zip between the waist and the lower pocket notch' : 'Side seams: pocket opening between the notches');
+    // waistband
+    const bandH = o.bandH || 5, wbL = W + 1 + 3;
+    const wb = rectPiece('waistband', 'Waistband', 'Cut 1 (+ interfacing)', wbL, 2 * bandH);
+    wb.lines.push({ pts: [P(0, bandH), P(wbL, bandH)], dash: 'dash', label: 'Fold' });
+    wb.notes = ['3 cm underlap at one end'];
+    const pieces = [fr, bk, wb, pocketBag(o.closure === 'side' ? 'Cut 4 (2 pairs), or 2 if the left side has the zip' : 'Cut 4 (2 pairs)')];
+    const thighW = widthF + (Hp.x - Y.x) + (Z.x - Q.x) + (Q.x - E.x) + (E.x - Hp.x);
+    const warnings = [];
+    if (m.thigh && legCirc < m.thigh + 6) warnings.push('The leg is narrow for this thigh.');
+    return {
+      pieces,
+      checks: {
+        'Inside leg back / front': [dist(AA, Y), dist(Lp, Hp)],
+        'Side seam back / front': [polyLen(bSide), polyLen(fSide)],
+        'Waist (front + back) / waistband': [2 * ((K.x - J.x - 2) + (Lw - 4)), wbL - 3]
+      },
+      finished: { Waist: W + 1, Hip: H, 'Leg at the hem': legCirc, 'Outside leg': C, 'Body rise': cd },
+      warnings, thighW
+    };
+  }
+
   /* ---------- garments ---------- */
   const SLEEVE_FRACTION = { short: 0.38, elbow: 0.55, threequarter: 0.78, long: 1 };
   function womenSleeve(b, m, o) {
@@ -571,7 +1131,7 @@
 
   function garment(kind, m, o) {
     const warnings = [];
-    let pieces = [], finished = {}, checks = {}, method = [];
+    let pieces = [], finished = {}, checks = {}, method = [], cutList = [];
     if (kind === 'skirt') {
       const T = m.waist / 2 + o.waistEase / 2, fit = { backT: T * 0.485, frontT: T * 0.515 };
       const s = draftSkirt(m, { length: o.length, hipEase: o.hipEase, style: o.style }, fit);
@@ -606,6 +1166,32 @@
       }
       if (sl) { finished.Bicep = sl.bicep; finished['Sleeve length'] = sl.length; }
       finished['Nape to waist'] = m.napeToWaist;
+    } else if (kind === 'mermaid') {
+      const d = draftMermaid(m, o);
+      pieces = d.pieces; finished = d.finished; checks = d.checks; warnings.push(...d.warnings); cutList = d.cutList;
+      method = ['Bodice from W. Aldrich\'s close-fitting bodice block. The bust dart is moved into a princess seam that starts at the peak of the sweetheart edge, and the waist darts become the same seam, so each panel runs in one piece from the bust to the hem.',
+        'Lace yoke: the upper bodice above the sweetheart edge, with the bust dart closed by rotating it shut.',
+        'Below the waist: hip ' + (o.hipEase) + ' cm and knee ' + (o.kneeEase) + ' cm ease, shared between the panels in the same proportion as at the waist. The skirt flares from ' + (o.flareFrom) + ' cm below the knee through flared panel edges' + (o.flare === 'none' ? ' (flare off).' : ' (no godets).')];
+      if (d.sleeve) method.push('One-piece set-in sleeve, crown ' + d.sleeve.ease.toFixed(1) + ' cm longer than the armhole.');
+    } else if (kind === 'offshoulder') {
+      const d = draftOffShoulder(m, o);
+      pieces = d.pieces; finished = d.finished; checks = d.checks; warnings.push(...d.warnings); cutList = d.cutList;
+      method = ['Bodice from W. Aldrich\'s close-fitting bodice block with a side bust dart, cut off ' + (o.offDepth) + ' cm above the underarm for the off-shoulder line and shortened by half the waistband height.',
+        'Puff sleeve: the set-in sleeve crown cut at the same height, then slashed and spread by ' + Math.round(o.puff * 100) + '% of the bicep, with the top raised 3 cm and the hem dropped 2.5 cm.',
+        'The neckline gathers about ' + d.gather.toFixed(1) + ' times onto elastic cut at 90% of the off-shoulder round.',
+        'Skirt: ' + (o.skirt === 'pleated' ? 'pleated' : 'gathered') + ' rectangles ' + o.fullness + ' times the waistband length, on a straight waistband centred on the waist.'];
+    } else if (kind === 'wshirt') {
+      const d = draftWShirt(m, o);
+      pieces = d.pieces; finished = d.finished; checks = d.checks;
+      method = ['Women\'s shirt from W. Aldrich\'s close-fitting bodice block with ' + o.bustEase + ' cm bust ease. Shaping: side bust dart and front and back fish-eye darts (not princess seams), so lace or print panels stay whole.',
+        'Collar on a stand, grown-on 1.5 cm button stand and 5 cm facing. Curved shirt-tail hem, 6 cm higher at the side.',
+        'Sleeve: one-piece set-in, crown ' + d.sleeve.ease.toFixed(1) + ' cm longer than the armhole, finished with a separate turn-up cuff.'];
+    } else if (kind === 'trousers') {
+      const d = draftTrousers(m, o);
+      pieces = d.pieces; finished = d.finished; checks = d.checks; warnings.push(...d.warnings);
+      method = ['Trouser block after W. Aldrich (front crotch extension 1/16 hip + 0.5, back 1.5 times that, back waist raised 2 cm with a 1:5 centre back slope, one front and two back darts), with ' + o.hipEase + ' cm hip ease.',
+        'Wide leg: side seam and inside leg run straight from the hip and crotch to a ' + Math.round(d.finished['Leg at the hem']) + ' cm hem per leg, so there is no knee shaping.',
+        'Straight waistband ' + (o.bandH) + ' cm deep, ' + (o.closure === 'side' ? 'left side zip' : 'centre back zip') + ', in-seam pockets.'];
     } else if (kind === 'shirt') {
       const s = draftShirt(m, o);
       pieces = s.pieces; finished = s.finished; checks = s.checks;
@@ -613,7 +1199,7 @@
     }
     // generic sanity checks
     Object.entries(checks).forEach(([k, v]) => { if (v.length === 2 && Math.abs(v[0] - v[1]) > (k.startsWith('Sleeve') ? 6 : 1.2)) warnings.push(k + ' differ by ' + Math.abs(v[0] - v[1]).toFixed(1) + ' cm'); });
-    return { pieces, finished, checks, warnings, method };
+    return { pieces, finished, checks, warnings, method, cutList };
   }
 
   /* ---------- rendering primitives (cm) ---------- */
@@ -726,7 +1312,7 @@
     return { body: s, w: W, h: H };
   }
 
-  const api = { P, dist, polyLen, outline, offsetOutline, draftBodice, draftSkirt, draftSleeve, draftShirt, draftPeplum, garment, primitives, layout, svgString, fabricEstimate, bbox };
+  const api = { draftMermaid, draftOffShoulder, draftWShirt, draftTrousers, P, dist, polyLen, outline, offsetOutline, draftBodice, draftSkirt, draftSleeve, draftShirt, draftPeplum, garment, primitives, layout, svgString, fabricEstimate, bbox };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Cutline = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
